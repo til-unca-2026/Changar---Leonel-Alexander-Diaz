@@ -6,6 +6,9 @@ const MENSAJES = {
   email_ya_registrado: 'Ya existe una cuenta con ese email.',
   credenciales_invalidas: 'Email o contraseña incorrectos.',
   cuenta_bloqueada: 'Tu cuenta está bloqueada. Contactá al administrador.',
+  cuenta_suspendida: 'Tu cuenta está suspendida temporalmente. Contactá al administrador.',
+  auth_ban_fallido:
+    'La sanción se guardó, pero no se pudo aplicar el bloqueo de acceso. Intentá de nuevo.',
   rol_no_permitido: 'No podés registrarte como administrador.',
   usuario_no_encontrado: 'No encontramos tu usuario.',
   registro_incompleto: 'No pudimos crear tu cuenta. Intentá de nuevo.',
@@ -61,6 +64,7 @@ const MENSAJES_SUPABASE = {
   'Password should be at least 6 characters': 'La contraseña debe tener al menos 6 caracteres.',
   'Unable to validate email address: invalid format': 'El email no tiene un formato válido.',
   'new row violates row-level security policy': 'No tenés permiso para realizar esa acción.',
+  'User is banned': 'Tu cuenta no tiene acceso. Contactá al administrador.',
 }
 
 const GENERICO = 'Ocurrió un error inesperado. Intentá de nuevo.'
@@ -75,6 +79,9 @@ export function mensajeError(error) {
 
   if (/invalid login credentials/i.test(codigo)) return MENSAJES_SUPABASE['Invalid login credentials']
   if (/already registered|already been registered/i.test(codigo)) return MENSAJES_SUPABASE['User already registered']
+  if (/user is banned|user_banned/i.test(codigo)) return MENSAJES_SUPABASE['User is banned']
+  if (/cuenta_suspendida/i.test(codigo)) return MENSAJES.cuenta_suspendida
+  if (/auth_ban_fallido/i.test(codigo)) return MENSAJES.auth_ban_fallido
   if (/rol_no_permitido/i.test(codigo)) return MENSAJES.rol_no_permitido
   if (/nombre_vacio/i.test(codigo)) return MENSAJES.nombre_vacio
   if (/oficio_no_permitido/i.test(codigo)) return MENSAJES.oficio_no_permitido

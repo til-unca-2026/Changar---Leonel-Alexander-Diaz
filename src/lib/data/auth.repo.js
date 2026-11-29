@@ -72,11 +72,24 @@ export async function registrar({ nombre, apellido, email, telefono, password, r
   return cargarPerfil(data.user.id, data.user.email)
 }
 
+async function asegurarCuentaHabilitada(perfil) {
+  if (!perfil.activo) {
+    await supabase.auth.signOut().catch(() => {})
+    throw new Error('cuenta_bloqueada')
+  }
+  if (perfil.baneadoHasta && new Date(perfil.baneadoHasta) > new Date()) {
+    await supabase.auth.signOut().catch(() => {})
+    throw new Error('cuenta_suspendida')
+  }
+}
+
 /** Inicia sesión con email y contraseña. */
 export async function iniciarSesion({ email, password }) {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password })
   if (error) throw error
-  return cargarPerfil(data.user.id, data.user.email)
+  const perfil = await cargarPerfil(data.user.id, data.user.email)
+  await asegurarCuentaHabilitada(perfil)
+  return perfil
 }
 
 /** Devuelve el perfil de la sesión actual, o null. */
@@ -85,7 +98,12 @@ export async function sesionActual() {
   const user = data.session?.user
   if (!user) return null
   try {
-    return await cargarPerfil(user.id, user.email)
+    const perfil = await cargarPerfil(user.id, user.email)
+    if (!perfil.activo || (perfil.baneadoHasta && new Date(perfil.baneadoHasta) > new Date())) {
+      await supabase.auth.signOut().catch(() => {})
+      return null
+    }
+    return perfil
   } catch {
     return null
   }

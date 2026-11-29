@@ -1552,7 +1552,7 @@ Los montos se formatean en el front con
    valoraciones, reputación en perfiles.
 10. **Notificaciones y Realtime**.
 11. **Panel admin**: métricas, usuarios (ban), oficios (aprobación/fusión), reportes.
-12. **Edge Function** `admin-bloquear-usuario`.
+12. **Edge Function** `admin-bloquear-usuario` + guardas de cuenta inhabilitada (login/sesión + trigger de escrituras). Implementado en repo; falta desplegar la función con `supabase functions deploy`.
 13. **Despliegue** y verificación de límites del plan gratuito.
 
 ---

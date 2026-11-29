@@ -29,6 +29,10 @@ un sistema de reputación basado en trabajos realizados y valoraciones.
   (aprobar, rechazar y fusionar duplicados), gestión de usuarios (marcas de advertencia
   privadas, ban temporal/permanente, cambio de rol) y reportes de perfiles y contratos
   reportados (con resolución a favor de una parte).
+- **Bloqueo real de cuentas**: las sanciones se aplican en base de datos y se sincronizan
+  con Supabase Auth mediante la Edge Function `admin-bloquear-usuario` (ban temporal o
+  permanente). El login y la sesión activa rechazan cuentas inhabilitadas, y un trigger de
+  guarda impide escrituras mientras el token siga vigente.
 - **Dueño de la app y administradores**: una cuenta `es_superadmin` (el dueño) es la
   única que puede crear cuentas de administrador, mediante links de invitación de un solo
   uso. El dueño es intocable y los demás administradores no pueden generar administradores.
@@ -38,7 +42,7 @@ un sistema de reputación basado en trabajos realizados y valoraciones.
   perfil completo (por texto, oficio, zona y reputación) y les envía una solicitud directa.
   El trabajador la acepta enviando su presupuesto o la rechaza; si la acepta, el cliente debe
   confirmar o rechazar ese presupuesto antes de que se cree la contratación.
-- **Próxima etapa**: Realtime (opcional), despliegue y documentación.
+- **Próxima etapa**: Realtime (opcional), recuperación de contraseña, despliegue y documentación.
 
 ## Configuración
 
@@ -81,6 +85,18 @@ npx supabase db push
 > Si usás el flag `--password`, escapá los caracteres especiales (`#`, `!`): en
 > PowerShell se manglinguean y el login falla con `password authentication failed`.
 > Pasarlo por variable de entorno es lo seguro.
+
+### Edge Functions
+
+El bloqueo real de cuentas usa la función `admin-bloquear-usuario`. Después de vincular
+el proyecto, desplegala con:
+
+```bash
+npx supabase functions deploy admin-bloquear-usuario
+```
+
+La función usa `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY`, que
+Supabase inyecta automáticamente en el runtime.
 
 ### Crear el primer administrador (dueño)
 
