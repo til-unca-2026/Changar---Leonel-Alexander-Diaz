@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext.jsx'
 import { useToast } from '@/components/ui/Toast.jsx'
 import { mensajeError } from '@/lib/errores.js'
@@ -18,9 +18,17 @@ export default function Login() {
   const { mostrar } = useToast()
   const navigate = useNavigate()
 
+  const [params, setParams] = useSearchParams()
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
+
+  useEffect(() => {
+    if (params.get('restablecida') === '1') {
+      mostrar('Contraseña actualizada. Iniciá sesión con tu nueva contraseña.', 'exito')
+      setParams({}, { replace: true })
+    }
+  }, [mostrar, params, setParams])
 
   async function onSubmit(e) {
     e.preventDefault()
@@ -73,6 +81,11 @@ export default function Login() {
           placeholder="Tu contraseña"
           autoComplete="current-password"
         />
+        <div className="text-right">
+          <Link to="/recuperar" className="text-sm font-semibold text-primary hover:text-primary-dark">
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </div>
 
         {error && <p className="text-sm font-semibold text-danger">{error}</p>}
 

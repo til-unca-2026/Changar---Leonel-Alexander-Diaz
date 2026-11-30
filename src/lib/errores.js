@@ -9,6 +9,9 @@ const MENSAJES = {
   cuenta_suspendida: 'Tu cuenta está suspendida temporalmente. Contactá al administrador.',
   auth_ban_fallido:
     'La sanción se guardó, pero no se pudo aplicar el bloqueo de acceso. Intentá de nuevo.',
+  link_invalido: 'El link venció o ya fue usado. Pedí uno nuevo.',
+  demasiados_intentos: 'Hiciste demasiados intentos. Esperá un momento y volvé a probar.',
+  misma_password: 'La nueva contraseña debe ser diferente a la actual.',
   rol_no_permitido: 'No podés registrarte como administrador.',
   usuario_no_encontrado: 'No encontramos tu usuario.',
   registro_incompleto: 'No pudimos crear tu cuenta. Intentá de nuevo.',
@@ -65,6 +68,12 @@ const MENSAJES_SUPABASE = {
   'Unable to validate email address: invalid format': 'El email no tiene un formato válido.',
   'new row violates row-level security policy': 'No tenés permiso para realizar esa acción.',
   'User is banned': 'Tu cuenta no tiene acceso. Contactá al administrador.',
+  'Email rate limit exceeded': 'Hiciste demasiados intentos. Esperá un momento y volvé a probar.',
+  'For security purposes, you can only request this once every 60 seconds':
+    'Esperá un momento antes de pedir otro link.',
+  'New password should be different from the old password.':
+    'La nueva contraseña debe ser diferente a la actual.',
+  'Auth session missing!': 'El link venció o ya fue usado. Pedí uno nuevo.',
 }
 
 const GENERICO = 'Ocurrió un error inesperado. Intentá de nuevo.'
@@ -80,6 +89,9 @@ export function mensajeError(error) {
   if (/invalid login credentials/i.test(codigo)) return MENSAJES_SUPABASE['Invalid login credentials']
   if (/already registered|already been registered/i.test(codigo)) return MENSAJES_SUPABASE['User already registered']
   if (/user is banned|user_banned/i.test(codigo)) return MENSAJES_SUPABASE['User is banned']
+  if (/rate limit|over_email_send_rate_limit/i.test(codigo)) return MENSAJES.demasiados_intentos
+  if (/same password|different from the old password/i.test(codigo)) return MENSAJES.misma_password
+  if (/auth session missing|session_not_found/i.test(codigo)) return MENSAJES.link_invalido
   if (/cuenta_suspendida/i.test(codigo)) return MENSAJES.cuenta_suspendida
   if (/auth_ban_fallido/i.test(codigo)) return MENSAJES.auth_ban_fallido
   if (/rol_no_permitido/i.test(codigo)) return MENSAJES.rol_no_permitido

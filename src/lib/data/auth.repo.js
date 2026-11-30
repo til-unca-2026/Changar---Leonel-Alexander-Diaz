@@ -92,6 +92,10 @@ export async function iniciarSesion({ email, password }) {
   return perfil
 }
 
+function esRutaRecuperacion() {
+  return typeof window !== 'undefined' && window.location.pathname === '/restablecer'
+}
+
 /** Devuelve el perfil de la sesión actual, o null. */
 export async function sesionActual() {
   const { data } = await supabase.auth.getSession()
@@ -99,7 +103,11 @@ export async function sesionActual() {
   if (!user) return null
   try {
     const perfil = await cargarPerfil(user.id, user.email)
-    if (!perfil.activo || (perfil.baneadoHasta && new Date(perfil.baneadoHasta) > new Date())) {
+    const inhabilitada =
+      !perfil.activo || (perfil.baneadoHasta && new Date(perfil.baneadoHasta) > new Date())
+    if (inhabilitada) {
+      // La recuperación de contraseña necesita la sesión temporal; el resto de la app no.
+      if (esRutaRecuperacion()) return perfil
       await supabase.auth.signOut().catch(() => {})
       return null
     }
@@ -117,6 +125,20 @@ export async function cerrarSesion() {
 /** Devuelve un perfil por id. */
 export async function obtener(usuarioId) {
   return cargarPerfil(usuarioId)
+}
+
+/** Envía un email con link para restablecer la contraseña. */
+export async function enviarRecuperacion(email) {
+  const redirectTo = `${window.location.origin}/restablecer`
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo })
+  if (error) throw error
+}
+
+/** Cambia la contraseña de la sesión actual (flujo de recuperación). */
+export async function cambiarPassword(password) {
+  const { error } = await supabase.auth.updateUser({ password })
+  if (error) throw error
+  await supabase.auth.signOut({ scope: 'global' }).catch(() => {})
 }
 
 /** Actualiza los datos editables del perfil. */

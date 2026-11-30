@@ -14,6 +14,10 @@
 
 - Permitir que los clientes consulten las propuestas recibidas y seleccionen al trabajador que realizará el servicio.
 
+- Permitir que los clientes busquen trabajadores y envien solicitudes personales
+
+- Permitir que los trabajadores reciban solicitudes personales
+
 - Incorporar un sistema de valoraciones posteriores a la finalización de una contratación, permitiendo que clientes y trabajadores construyan una reputación dentro de la plataforma.
 
 - Incorporar una pantalla para el rol administrador, que pueda gestionar reportes sobre el funcionamiento de la aplicación y sobre usuarios. El administrador debe poder visualizar estadísticas sobre el uso de la aplicación.

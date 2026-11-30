@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import * as authRepo from '@/lib/data/auth.repo.js'
+import { NotificacionesProvider } from './NotificacionesContext.jsx'
 
 const AuthContext = createContext(null)
 
@@ -45,7 +46,11 @@ export function AuthProvider({ children }) {
   )
 
   const value = { usuario, cargando, registrar, iniciarSesion, cerrarSesion, actualizarUsuario }
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return (
+    <AuthContext.Provider value={value}>
+      <NotificacionesProvider usuario={usuario}>{children}</NotificacionesProvider>
+    </AuthContext.Provider>
+  )
 }
 
 export function useAuth() {

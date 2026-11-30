@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext.jsx'
 import { useToast } from '@/components/ui/Toast.jsx'
+import { useNotificaciones } from '@/context/NotificacionesContext.jsx'
 import * as notifRepo from '@/lib/data/notificaciones.repo.js'
 import { destino, etiqueta } from '@/lib/notificaciones.js'
 import { fechaRelativa } from '@/lib/format.js'
@@ -12,8 +13,10 @@ import Spinner from '@/components/ui/Spinner.jsx'
 export default function CentroNotificaciones() {
   const { usuario } = useAuth()
   const { mostrar } = useToast()
+  const { evento, refrescarNoLeidas } = useNotificaciones()
   const [notificaciones, setNotificaciones] = useState([])
   const [cargando, setCargando] = useState(true)
+  const ultimoEventoRef = useRef(0)
 
   async function recargar() {
     setNotificaciones(await notifRepo.listar(usuario.id))
@@ -25,6 +28,21 @@ export default function CentroNotificaciones() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [usuario.id])
 
+  useEffect(() => {
+    if (!evento || evento.at === ultimoEventoRef.current) return
+    ultimoEventoRef.current = evento.at
+
+    if (evento.kind === 'insert') {
+      const n = evento.notificacion
+      setNotificaciones((actual) => (actual.some((x) => x.id === n.id) ? actual : [n, ...actual]))
+    }
+
+    if (evento.kind === 'update') {
+      const n = evento.notificacion
+      setNotificaciones((actual) => actual.map((x) => (x.id === n.id ? { ...x, ...n } : x)))
+    }
+  }, [evento])
+
   async function marcar(id) {
     await notifRepo.marcarLeida(id)
     await recargar()
@@ -33,6 +51,7 @@ export default function CentroNotificaciones() {
   async function marcarTodas() {
     await notifRepo.marcarTodas(usuario.id)
     await recargar()
+    await refrescarNoLeidas()
     mostrar('Notificaciones marcadas como leídas.', 'info')
   }
 

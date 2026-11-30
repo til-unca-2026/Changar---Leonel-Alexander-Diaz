@@ -4,6 +4,8 @@ import AppLayout from '@/components/layout/AppLayout.jsx'
 import RoleGuard from '@/components/layout/RoleGuard.jsx'
 import Login from '@/features/auth/Login.jsx'
 import Registro from '@/features/auth/Registro.jsx'
+import Recuperar from '@/features/auth/Recuperar.jsx'
+import Restablecer from '@/features/auth/Restablecer.jsx'
 import OnboardingTrabajador from '@/features/auth/OnboardingTrabajador.jsx'
 import Perfil from '@/features/auth/Perfil.jsx'
 import PublicProfile from '@/features/perfiles/PublicProfile.jsx'
@@ -47,6 +49,8 @@ export default function App() {
       {/* Públicas */}
       <Route path="/login" element={<Login />} />
       <Route path="/registro" element={<Registro />} />
+      <Route path="/recuperar" element={<Recuperar />} />
+      <Route path="/restablecer" element={<Restablecer />} />
 
       {/* Onboarding: requiere sesión, sin layout de app */}
       <Route element={<RoleGuard roles={['trabajador']} />}>

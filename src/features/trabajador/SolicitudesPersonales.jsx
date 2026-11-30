@@ -9,6 +9,7 @@ import Button from '@/components/ui/Button.jsx'
 import Card from '@/components/ui/Card.jsx'
 import Input from '@/components/ui/Input.jsx'
 import Spinner from '@/components/ui/Spinner.jsx'
+import BannerCliente from './BannerCliente.jsx'
 
 export default function SolicitudesPersonales() {
   const { usuario } = useAuth()
@@ -95,13 +96,12 @@ export default function SolicitudesPersonales() {
           <div className="space-y-3">
             {pendientes.map((s) => (
               <Card key={s.id} className="border-primary/30">
-                <div className="flex flex-wrap items-start justify-between gap-2">
+                <BannerCliente cliente={s.cliente} />
+                <div className="mt-3 flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-primary">{s.oficioNombre}</p>
                     <p className="font-bold text-ink">{s.titulo}</p>
-                    <p className="text-xs text-muted">
-                      {s.clienteNombre} · {s.ubicacion}
-                    </p>
+                    <p className="text-xs text-muted">{s.ubicacion}</p>
                   </div>
                   <p className="text-sm font-bold text-primary">
                     {formatearPesos(s.presupuestoMax)}
@@ -195,12 +195,11 @@ export default function SolicitudesPersonales() {
           <div className="space-y-3">
             {esperando.map((s) => (
               <Card key={s.id} className="border-dashed">
-                <div className="flex flex-wrap items-start justify-between gap-2">
+                <BannerCliente cliente={s.cliente} mensaje="Esperando confirmación de tu presupuesto" />
+                <div className="mt-3 flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-bold text-ink">{s.titulo}</p>
-                    <p className="text-xs text-muted">
-                      {s.clienteNombre} · {s.ubicacion}
-                    </p>
+                    <p className="text-xs text-muted">{s.ubicacion}</p>
                   </div>
                   <Badge estado={s.miPropuesta.estado} />
                 </div>
