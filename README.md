@@ -4,8 +4,15 @@ Plataforma web que conecta clientes con trabajadores independientes (plomeros,
 electricistas, herreros y otros oficios), con perfiles, publicaciones de servicio y
 un sistema de reputación basado en trabajos realizados y valoraciones.
 
-> Documentación del proyecto en [`docs/`](docs/). El plan técnico completo está en
-> [`docs/05_Plan-Tecnico.md`](docs/05_Plan-Tecnico.md).
+## Documentación
+
+- [`docs/01_Introduccion.md`](docs/01_Introduccion.md) — problema, contexto y motivación.
+- [`docs/02_Objetivos.md`](docs/02_Objetivos.md) — objetivo general y objetivos específicos.
+- [`docs/03_Alcance.md`](docs/03_Alcance.md) — qué incluye el MVP y qué queda afuera.
+- [`docs/04_Metodologia.md`](docs/04_Metodologia.md) — arquitectura, stack y flujos.
+- [`docs/05_Plan-Tecnico.md`](docs/05_Plan-Tecnico.md) — modelo de datos, RLS, RPCs y reglas de negocio.
+- `docs/tf/TF-ChangAr.html` y `docs/TF-ChangAr.pdf` — Trabajo Final compilado.
+- `mockups/` y `diagramas de flujo/` — diseños de pantallas y flujos del sistema.
 
 ## Estado actual
 
@@ -36,15 +43,31 @@ un sistema de reputación basado en trabajos realizados y valoraciones.
 - **Dueño de la app y administradores**: una cuenta `es_superadmin` (el dueño) es la
   única que puede crear cuentas de administrador, mediante links de invitación de un solo
   uso. El dueño es intocable y los demás administradores no pueden generar administradores.
-- **Notificaciones in-app y Realtime**: avisos por propuestas, contrataciones, valoraciones, oficios y
-  reportes, con centro de notificaciones, badge en el header, actualización en vivo por Supabase
-  Realtime y fallback por polling cuando la conexión Realtime no está disponible.
+- **Notificaciones in-app y Realtime**: avisos por propuestas, contrataciones, valoraciones,
+  oficios, subáreas, reportes y solicitudes personales, con centro de notificaciones, badge
+  en el header, actualización en vivo por Supabase Realtime y fallback por polling cuando la
+  conexión Realtime no está disponible.
 - **Exploración de perfiles y solicitudes personales**: el cliente busca trabajadores con
-  perfil completo (por texto, oficio, zona y reputación) y les envía una solicitud directa.
-  El trabajador la acepta enviando su presupuesto o la rechaza; si la acepta, el cliente debe
-  confirmar o rechazar ese presupuesto antes de que se cree la contratación.
+  perfil completo (por texto, oficio, zona, reputación y radio de cobertura) y les envía una
+  solicitud directa. El trabajador la acepta enviando su presupuesto o la rechaza; si la
+  acepta, el cliente debe confirmar o rechazar ese presupuesto antes de que se cree la
+  contratación.
 - **Recuperación de contraseña**: flujo "olvidé mi contraseña" con email de recuperación y pantalla para definir una nueva contraseña.
-- **Próxima etapa**: despliegue y documentación.
+- **Subáreas (especialidades)**: cada oficio puede tener subáreas; el trabajador las propone
+  y el administrador las aprueba o rechaza. El trabajador solo puede asociarse a subáreas de
+  oficios que ya declaró, y son opcionales para completar el perfil.
+- **Geolocalización acotada**: mapa con Leaflet/OpenStreetMap, coordenadas aproximadas de la
+  zona (redondeadas) y filtro de trabajadores por radio de cobertura (1-100 km). No se usa
+  GPS preciso ni direcciones postales.
+- **Auditoría de actividad**: se registra un evento por cada alta, cambio o baja en las
+  tablas de negocio. Los administradores ven la actividad de clientes y trabajadores; el
+  dueño (`es_superadmin`) ve además la de los administradores.
+- **Próxima etapa**: despliegue y verificación en producción:
+  - publicar el frontend (Vercel/Netlify) con `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`;
+  - `npx supabase db push` contra el proyecto alojado;
+  - `npx supabase functions deploy admin-bloquear-usuario`;
+  - configurar Auth (Site URL, redirect de `/restablecer`, SMTP y template de recuperación);
+  - verificar Realtime y Storage, y promover a mano la cuenta dueño (`es_superadmin`).
 
 ## Configuración
 
@@ -211,27 +234,41 @@ npm run preview   # sirve el build de producción
 ```
 src/
 ├─ components/
-│  ├─ ui/         # Button, Input, Select, Textarea, Card, Badge, Spinner, Toast, FileDrop, Logo
-│  └─ layout/     # AppLayout, RoleGuard
-├─ context/       # AuthContext
+│  ├─ ui/         # Button, Input, Select, Textarea, Card, Badge, Spinner, Toast,
+│  │              #   FileDrop, Logo, Avatar, Modal, ConfirmarAccion
+│  ├─ layout/     # AppLayout, RoleGuard, UserMenu
+│  ├─ mapa/       # MapaUbicacion (Leaflet + OpenStreetMap)
+│  └─ *.jsx       # InsigniaReputacion, PortfolioMini, ReputacionResumen, TelefonoContacto
+├─ context/       # AuthContext, NotificacionesContext
 ├─ features/
-│  ├─ auth/       # Login, Registro, OnboardingTrabajador, Perfil (Mi cuenta)
-│  ├─ cliente/    # Dashboard, MisSolicitudes, NuevaSolicitud, DetalleSolicitud, TarjetaSolicitud
+│  ├─ auth/       # Login, Registro, Recuperar, Restablecer, OnboardingTrabajador,
+│  │              #   Perfil (Mi cuenta)
+│  ├─ cliente/    # Dashboard, MisSolicitudes, NuevaSolicitud, DetalleSolicitud,
+│  │              #   Explorar, TarjetaSolicitud, TarjetaProfesional
 │  ├─ trabajador/ # Dashboard, Explorar, DetalleSolicitud, MisPropuestas, TarjetaPropuesta,
-│  │              # Perfil, PerfilTrabajador, OficioSelector, AvatarUploader, Portfolio,
-│  │              # TarjetaOferta
-│  ├─ contrataciones/ # ListaContrataciones, DetalleContratacion, Bitacora
-│  ├─ perfiles/      # PublicProfile (perfil público con reputación y reportes)
-│  └─ admin/      # Dashboard (métricas + filtro), Oficios, Usuarios, Reportes
-├─ hooks/         # useSolicitudes, useOficios, useReputacion
+│  │              #   Perfil, PerfilTrabajador, OficioSelector, AvatarUploader, Portfolio,
+│  │              #   TarjetaOferta, SolicitudesPersonales, BannerCliente
+│  ├─ contrataciones/ # ListaContrataciones, DetalleContratacion, TarjetaContratacion, Bitacora
+│  ├─ notificaciones/ # CentroNotificaciones
+│  ├─ oficios/        # OficioPicker (selector de oficios y subáreas)
+│  ├─ perfiles/       # PublicProfile (perfil público con reputación y reportes)
+│  └─ admin/          # Dashboard (métricas + filtro), Oficios, Usuarios, Reportes,
+│                     #   Actividad, Explorar
+├─ hooks/         # useSolicitudes, useReputacion
 └─ lib/
-   ├─ data/       # repositorios Supabase: auth, oficios, perfiles, solicitudes,
-   │              #   propuestas, contrataciones, valoraciones, portfolio, admin,
+   ├─ data/       # repositorios Supabase: auth, perfiles, perfilCliente, perfilTrabajador,
+   │              #   oficios, subareas, solicitudes, propuestas, contrataciones,
+   │              #   valoraciones, portfolio, notificaciones, auditoria, admin,
    │              #   invitaciones + almacenamiento (Storage)
    ├─ supabase.js # cliente de Supabase
    ├─ errores.js  # mapeo de códigos de error a mensajes
    ├─ format.js   # moneda ARS y fechas
    ├─ perfil.js   # regla de completitud del perfil
+   ├─ reputacion.js # promedio, distribución e insignias
+   ├─ geo.js      # redondeo de coordenadas y cálculo de distancias
+   ├─ contacto.js # datos de contacto visibles según la contratación
+   ├─ cuentas.js  # estado de cuenta (activa, suspendida, bloqueada)
+   ├─ notificaciones.js # textos y destinos por tipo de notificación
    └─ texto.js    # normalización y similitud (oficios)
 ```
 
