@@ -29,16 +29,22 @@ un sistema de reputación basado en trabajos realizados y valoraciones.
   (aprobar, rechazar y fusionar duplicados), gestión de usuarios (marcas de advertencia
   privadas, ban temporal/permanente, cambio de rol) y reportes de perfiles y contratos
   reportados (con resolución a favor de una parte).
+- **Bloqueo real de cuentas**: las sanciones se aplican en base de datos y se sincronizan
+  con Supabase Auth mediante la Edge Function `admin-bloquear-usuario` (ban temporal o
+  permanente). El login y la sesión activa rechazan cuentas inhabilitadas, y un trigger de
+  guarda impide escrituras mientras el token siga vigente.
 - **Dueño de la app y administradores**: una cuenta `es_superadmin` (el dueño) es la
   única que puede crear cuentas de administrador, mediante links de invitación de un solo
   uso. El dueño es intocable y los demás administradores no pueden generar administradores.
-- **Notificaciones in-app**: avisos por propuestas, contrataciones, valoraciones, oficios y
-  reportes, con centro de notificaciones y badge en el header.
+- **Notificaciones in-app y Realtime**: avisos por propuestas, contrataciones, valoraciones, oficios y
+  reportes, con centro de notificaciones, badge en el header, actualización en vivo por Supabase
+  Realtime y fallback por polling cuando la conexión Realtime no está disponible.
 - **Exploración de perfiles y solicitudes personales**: el cliente busca trabajadores con
   perfil completo (por texto, oficio, zona y reputación) y les envía una solicitud directa.
   El trabajador la acepta enviando su presupuesto o la rechaza; si la acepta, el cliente debe
   confirmar o rechazar ese presupuesto antes de que se cree la contratación.
-- **Próxima etapa**: Realtime (opcional), despliegue y documentación.
+- **Recuperación de contraseña**: flujo "olvidé mi contraseña" con email de recuperación y pantalla para definir una nueva contraseña.
+- **Próxima etapa**: despliegue y documentación.
 
 ## Configuración
 
@@ -81,6 +87,54 @@ npx supabase db push
 > Si usás el flag `--password`, escapá los caracteres especiales (`#`, `!`): en
 > PowerShell se manglinguean y el login falla con `password authentication failed`.
 > Pasarlo por variable de entorno es lo seguro.
+
+### Edge Functions
+
+El bloqueo real de cuentas usa la función `admin-bloquear-usuario`. Después de vincular
+el proyecto, desplegala con:
+
+```bash
+npx supabase functions deploy admin-bloquear-usuario
+```
+
+La función usa `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY`, que
+Supabase inyecta automáticamente en el runtime.
+
+### Recuperación de contraseña
+
+El flujo usa `resetPasswordForEmail` de Supabase Auth y redirige a `/restablecer`.
+
+**Local (`supabase start`):**
+
+- `supabase/config.toml` ya apunta `site_url` a `http://localhost:5173` e incluye
+  `http://localhost:5173/**` en `additional_redirect_urls`.
+- El template del correo está en `supabase/templates/recovery.html`.
+- Los correos no salen a internet: se ven en Inbucket, normalmente en
+  `http://localhost:54324`.
+
+**Proyecto alojado (Supabase Dashboard):**
+
+1. Authentication → URL Configuration: configurar **Site URL** con la URL pública de la app
+   y agregar `https://tu-dominio/restablecer` (o un wildcard del dominio) en **Redirect URLs**.
+2. Authentication → Email Templates → Reset Password: pegar/adaptar el contenido de
+   `supabase/templates/recovery.html` y revisar el asunto.
+3. Authentication → SMTP Settings: configurar un SMTP propio (Resend, Brevo, etc.). El
+   servicio integrado de Supabase es limitado y puede caer en spam.
+4. Si usás previews de Vercel, agregá sus URLs a Redirect URLs o probá la recuperación
+   sobre el dominio estable.
+
+### Realtime
+
+Las notificaciones se actualizan en vivo con Supabase Realtime (`postgres_changes`) y tienen
+fallback por polling cada 60 s cuando la pestaña está visible.
+
+- La migración `20261129130000_realtime_notificaciones.sql` agrega `notificaciones` a la
+  publicación `supabase_realtime` y configura `REPLICA IDENTITY FULL`.
+- En local, `supabase start` lo habilita con `[realtime] enabled = true`.
+- En el proyecto alojado, después de `db push` verificá en Database → Replication que
+  `notificaciones` esté en la publicación `supabase_realtime`.
+- El plan gratuito de Supabase tiene límites de conexiones/mensajes Realtime; para el MVP
+  el volumen esperado es bajo, pero conviene monitorearlo antes de escalar.
 
 ### Crear el primer administrador (dueño)
 

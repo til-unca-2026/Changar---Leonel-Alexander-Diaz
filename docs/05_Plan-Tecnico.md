@@ -1550,9 +1550,9 @@ Los montos se formatean en el front con
    enviar propuesta.
 9. **Cierre**: doble confirmación de fin, cancelación, respuesta, bitácora de evidencias,
    valoraciones, reputación en perfiles.
-10. **Notificaciones y Realtime**.
+10. **Notificaciones y Realtime**. Implementado: triggers de notificación, centro/badge, suscripción Realtime por `postgres_changes` con RLS, replica identity full y fallback por polling.
 11. **Panel admin**: métricas, usuarios (ban), oficios (aprobación/fusión), reportes.
-12. **Edge Function** `admin-bloquear-usuario`.
+12. **Edge Function** `admin-bloquear-usuario` + guardas de cuenta inhabilitada (login/sesión + trigger de escrituras). Implementado en repo; falta desplegar la función con `supabase functions deploy`.
 13. **Despliegue** y verificación de límites del plan gratuito.
 
 ---

@@ -27,3 +27,8 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+
+# OS generated files
+guia de confeccion de proyecto.md
+TF-ChangAr.pdf
+TF-Changar.html

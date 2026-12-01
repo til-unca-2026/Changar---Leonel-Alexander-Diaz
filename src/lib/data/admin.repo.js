@@ -75,6 +75,22 @@ export async function listarContratosReportados() {
   }))
 }
 
+async function invocarFuncion(nombre, body) {
+  const { data, error } = await supabase.functions.invoke(nombre, { body })
+  if (error) {
+    let codigo = error.message
+    try {
+      const detalle = await error.context?.json()
+      if (detalle?.error) codigo = detalle.error
+    } catch {
+      // El body puede no ser JSON; conservamos el mensaje original.
+    }
+    throw new Error(codigo)
+  }
+  if (data?.error) throw new Error(data.error)
+  return data
+}
+
 export async function marcar(perfilId, motivo) {
   const { error } = await supabase.rpc('admin_marcar', {
     p_perfil_id: perfilId,
@@ -84,17 +100,26 @@ export async function marcar(perfilId, motivo) {
 }
 
 export async function banear(perfilId, dias, motivo) {
-  const { error } = await supabase.rpc('admin_banear', {
-    p_perfil_id: perfilId,
-    p_dias: dias,
-    p_motivo: motivo,
+  await invocarFuncion('admin-bloquear-usuario', {
+    perfilId,
+    accion: 'banear',
+    dias,
+    motivo,
   })
-  if (error) throw error
 }
 
 export async function desbanear(perfilId) {
-  const { error } = await supabase.rpc('admin_desbanear', { p_perfil_id: perfilId })
-  if (error) throw error
+  await invocarFuncion('admin-bloquear-usuario', {
+    perfilId,
+    accion: 'desbanear',
+  })
+}
+
+export async function sincronizarBan(perfilId) {
+  await invocarFuncion('admin-bloquear-usuario', {
+    perfilId,
+    accion: 'sincronizar',
+  })
 }
 
 /** Historial de sanciones y advertencias de un perfil (solo admin). */

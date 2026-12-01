@@ -6,6 +6,12 @@ const MENSAJES = {
   email_ya_registrado: 'Ya existe una cuenta con ese email.',
   credenciales_invalidas: 'Email o contraseña incorrectos.',
   cuenta_bloqueada: 'Tu cuenta está bloqueada. Contactá al administrador.',
+  cuenta_suspendida: 'Tu cuenta está suspendida temporalmente. Contactá al administrador.',
+  auth_ban_fallido:
+    'La sanción se guardó, pero no se pudo aplicar el bloqueo de acceso. Intentá de nuevo.',
+  link_invalido: 'El link venció o ya fue usado. Pedí uno nuevo.',
+  demasiados_intentos: 'Hiciste demasiados intentos. Esperá un momento y volvé a probar.',
+  misma_password: 'La nueva contraseña debe ser diferente a la actual.',
   rol_no_permitido: 'No podés registrarte como administrador.',
   usuario_no_encontrado: 'No encontramos tu usuario.',
   registro_incompleto: 'No pudimos crear tu cuenta. Intentá de nuevo.',
@@ -13,6 +19,10 @@ const MENSAJES = {
   oficio_no_permitido: 'Ese oficio no está permitido.',
   oficio_no_encontrado: 'El oficio no existe.',
   oficio_duplicado: 'Ya existe un oficio con ese nombre.',
+  subarea_no_disponible: 'Esa especialidad no está disponible para tus oficios.',
+  subarea_no_permitida: 'Esa especialidad no está disponible.',
+  subarea_no_encontrado: 'La especialidad no existe.',
+  subarea_duplicada: 'Ya existe esa especialidad en el oficio.',
   solicitud_no_encontrada: 'La solicitud no existe.',
   solicitud_no_abierta: 'La solicitud ya no acepta propuestas.',
   perfil_incompleto:
@@ -57,6 +67,13 @@ const MENSAJES_SUPABASE = {
   'Password should be at least 6 characters': 'La contraseña debe tener al menos 6 caracteres.',
   'Unable to validate email address: invalid format': 'El email no tiene un formato válido.',
   'new row violates row-level security policy': 'No tenés permiso para realizar esa acción.',
+  'User is banned': 'Tu cuenta no tiene acceso. Contactá al administrador.',
+  'Email rate limit exceeded': 'Hiciste demasiados intentos. Esperá un momento y volvé a probar.',
+  'For security purposes, you can only request this once every 60 seconds':
+    'Esperá un momento antes de pedir otro link.',
+  'New password should be different from the old password.':
+    'La nueva contraseña debe ser diferente a la actual.',
+  'Auth session missing!': 'El link venció o ya fue usado. Pedí uno nuevo.',
 }
 
 const GENERICO = 'Ocurrió un error inesperado. Intentá de nuevo.'
@@ -71,11 +88,21 @@ export function mensajeError(error) {
 
   if (/invalid login credentials/i.test(codigo)) return MENSAJES_SUPABASE['Invalid login credentials']
   if (/already registered|already been registered/i.test(codigo)) return MENSAJES_SUPABASE['User already registered']
+  if (/user is banned|user_banned/i.test(codigo)) return MENSAJES_SUPABASE['User is banned']
+  if (/rate limit|over_email_send_rate_limit/i.test(codigo)) return MENSAJES.demasiados_intentos
+  if (/same password|different from the old password/i.test(codigo)) return MENSAJES.misma_password
+  if (/auth session missing|session_not_found/i.test(codigo)) return MENSAJES.link_invalido
+  if (/cuenta_suspendida/i.test(codigo)) return MENSAJES.cuenta_suspendida
+  if (/auth_ban_fallido/i.test(codigo)) return MENSAJES.auth_ban_fallido
   if (/rol_no_permitido/i.test(codigo)) return MENSAJES.rol_no_permitido
   if (/nombre_vacio/i.test(codigo)) return MENSAJES.nombre_vacio
   if (/oficio_no_permitido/i.test(codigo)) return MENSAJES.oficio_no_permitido
   if (/oficio_no_encontrado/i.test(codigo)) return MENSAJES.oficio_no_encontrado
   if (/oficio_duplicado/i.test(codigo)) return MENSAJES.oficio_duplicado
+  if (/subarea_no_disponible/i.test(codigo)) return MENSAJES.subarea_no_disponible
+  if (/subarea_no_permitida/i.test(codigo)) return MENSAJES.subarea_no_permitida
+  if (/subarea_no_encontrado/i.test(codigo)) return MENSAJES.subarea_no_encontrado
+  if (/subarea_duplicada/i.test(codigo)) return MENSAJES.subarea_duplicada
   if (/solicitud_no_abierta/i.test(codigo)) return MENSAJES.solicitud_no_abierta
   if (/solicitud_no_encontrada/i.test(codigo)) return MENSAJES.solicitud_no_encontrada
   if (/perfil_incompleto/i.test(codigo)) return MENSAJES.perfil_incompleto

@@ -10,8 +10,18 @@ const BUCKET = 'solicitud-fotos'
 
 const SELECT =
   '*, oficios(nombre), solicitud_fotos(storage_path), ' +
-  'cliente:perfiles!solicitudes_cliente_id_fkey(activo, baneado_hasta), ' +
+  'cliente:perfiles!solicitudes_cliente_id_fkey(id, nombre, apellido, avatar_path, activo, baneado_hasta), ' +
   'propuestas(estado, trabajador:perfiles!propuestas_trabajador_id_fkey(activo, baneado_hasta))'
+
+function mapearCliente(p) {
+  if (!p) return null
+  return {
+    id: p.id,
+    nombre: p.nombre ?? '',
+    apellido: p.apellido ?? '',
+    avatarUrl: p.avatar_path ? urlPublica('avatares', p.avatar_path) : null,
+  }
+}
 
 function mapear(s) {
   // Las propuestas enviadas por una cuenta sancionada se ocultan al cliente.
@@ -22,6 +32,7 @@ function mapear(s) {
   return {
     id: s.id,
     clienteId: s.cliente_id,
+    cliente: mapearCliente(s.cliente),
     trabajadorDestinoId: s.trabajador_destino_id,
     oficioId: s.oficio_id,
     oficioNombre: s.oficios?.nombre ?? '',
@@ -133,7 +144,7 @@ export async function listarPersonales(trabajadorId) {
   const { data, error } = await supabase
     .from('solicitudes')
     .select(
-      '*, oficios(nombre), perfiles!solicitudes_cliente_id_fkey(nombre, apellido, activo, baneado_hasta), propuestas(id, estado, presupuesto, trabajador_id, created_at)',
+      '*, oficios(nombre), perfiles!solicitudes_cliente_id_fkey(id, nombre, apellido, avatar_path, activo, baneado_hasta), propuestas(id, estado, presupuesto, trabajador_id, created_at)',
     )
     .eq('trabajador_destino_id', trabajadorId)
     .eq('estado', 'abierta')
@@ -149,6 +160,7 @@ export async function listarPersonales(trabajadorId) {
       ubicacion: s.ubicacion,
       presupuestoMax: s.presupuesto_max,
       oficioNombre: s.oficios?.nombre ?? '',
+      cliente: mapearCliente(s.perfiles),
       clienteNombre: `${s.perfiles?.nombre ?? ''} ${s.perfiles?.apellido ?? ''}`.trim(),
       createdAt: s.created_at,
       miPropuesta: propia

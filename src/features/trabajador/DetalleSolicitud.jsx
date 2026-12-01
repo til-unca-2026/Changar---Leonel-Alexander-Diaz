@@ -16,6 +16,7 @@ import Card from '@/components/ui/Card.jsx'
 import Input from '@/components/ui/Input.jsx'
 import Textarea from '@/components/ui/Textarea.jsx'
 import Spinner from '@/components/ui/Spinner.jsx'
+import BannerCliente from './BannerCliente.jsx'
 
 export default function DetalleSolicitud() {
   const { id } = useParams()
@@ -244,6 +245,13 @@ export default function DetalleSolicitud() {
         </Link>
         <h1 className="text-2xl font-extrabold">Detalle de la solicitud</h1>
       </div>
+
+      {esPersonal && (
+        <BannerCliente
+          cliente={solicitud.cliente}
+          mensaje="Te envió esta solicitud personal. Podés revisar su perfil antes de responder."
+        />
+      )}
 
       <Card>
         <div className="flex items-start justify-between gap-3">

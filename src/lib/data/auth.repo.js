@@ -72,11 +72,28 @@ export async function registrar({ nombre, apellido, email, telefono, password, r
   return cargarPerfil(data.user.id, data.user.email)
 }
 
+async function asegurarCuentaHabilitada(perfil) {
+  if (!perfil.activo) {
+    await supabase.auth.signOut().catch(() => {})
+    throw new Error('cuenta_bloqueada')
+  }
+  if (perfil.baneadoHasta && new Date(perfil.baneadoHasta) > new Date()) {
+    await supabase.auth.signOut().catch(() => {})
+    throw new Error('cuenta_suspendida')
+  }
+}
+
 /** Inicia sesión con email y contraseña. */
 export async function iniciarSesion({ email, password }) {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password })
   if (error) throw error
-  return cargarPerfil(data.user.id, data.user.email)
+  const perfil = await cargarPerfil(data.user.id, data.user.email)
+  await asegurarCuentaHabilitada(perfil)
+  return perfil
+}
+
+function esRutaRecuperacion() {
+  return typeof window !== 'undefined' && window.location.pathname === '/restablecer'
 }
 
 /** Devuelve el perfil de la sesión actual, o null. */
@@ -85,7 +102,16 @@ export async function sesionActual() {
   const user = data.session?.user
   if (!user) return null
   try {
-    return await cargarPerfil(user.id, user.email)
+    const perfil = await cargarPerfil(user.id, user.email)
+    const inhabilitada =
+      !perfil.activo || (perfil.baneadoHasta && new Date(perfil.baneadoHasta) > new Date())
+    if (inhabilitada) {
+      // La recuperación de contraseña necesita la sesión temporal; el resto de la app no.
+      if (esRutaRecuperacion()) return perfil
+      await supabase.auth.signOut().catch(() => {})
+      return null
+    }
+    return perfil
   } catch {
     return null
   }
@@ -99,6 +125,20 @@ export async function cerrarSesion() {
 /** Devuelve un perfil por id. */
 export async function obtener(usuarioId) {
   return cargarPerfil(usuarioId)
+}
+
+/** Envía un email con link para restablecer la contraseña. */
+export async function enviarRecuperacion(email) {
+  const redirectTo = `${window.location.origin}/restablecer`
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo })
+  if (error) throw error
+}
+
+/** Cambia la contraseña de la sesión actual (flujo de recuperación). */
+export async function cambiarPassword(password) {
+  const { error } = await supabase.auth.updateUser({ password })
+  if (error) throw error
+  await supabase.auth.signOut({ scope: 'global' }).catch(() => {})
 }
 
 /** Actualiza los datos editables del perfil. */

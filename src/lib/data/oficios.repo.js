@@ -70,6 +70,23 @@ export async function listarTodos() {
   return data ?? []
 }
 
+/**
+ * Crea un oficio por RPC (ya con el casado correcto) y devuelve la fila.
+ * Si el nombre normalizado ya existía, devuelve ese oficio sin duplicar.
+ */
+export async function crear(nombre) {
+  const { data: id, error } = await supabase.rpc('crear_oficio', { p_nombre: nombre })
+  if (error) throw error
+
+  const { data, error: errGet } = await supabase
+    .from('oficios')
+    .select('id, nombre, estado')
+    .eq('id', id)
+    .single()
+  if (errGet) throw errGet
+  return data
+}
+
 /** Aprueba o rechaza un oficio pendiente. */
 export async function aprobar(oficioId, aprobar) {
   const { error } = await supabase.rpc('admin_aprobar_oficio', {

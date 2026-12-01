@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext.jsx'
-import * as notifRepo from '@/lib/data/notificaciones.repo.js'
+import { useNotificaciones } from '@/context/NotificacionesContext.jsx'
+import { useToast } from '@/components/ui/Toast.jsx'
+import { etiqueta } from '@/lib/notificaciones.js'
 import UserMenu from './UserMenu.jsx'
 
 function Icono({ d, className = 'h-6 w-6' }) {
@@ -123,20 +125,17 @@ export default function AppLayout() {
   const nav = NAV_POR_ROL[usuario?.rol] ?? { mobile: [], desktop: [] }
   const inicio = INICIO_POR_ROL[usuario?.rol] ?? '/'
   const tema = TEMA_POR_ROL[usuario?.rol] ?? ''
-  const location = useLocation()
-  const [noLeidas, setNoLeidas] = useState(0)
+  const { noLeidas, evento } = useNotificaciones()
+  const { mostrar } = useToast()
+  const ultimoToastRef = useRef(0)
 
   useEffect(() => {
-    if (!usuario?.id) return
-    let activo = true
-    notifRepo
-      .noLeidas(usuario.id)
-      .then((n) => activo && setNoLeidas(n))
-      .catch(() => {})
-    return () => {
-      activo = false
+    if (!evento || evento.kind !== 'insert' || evento.at === ultimoToastRef.current) return
+    ultimoToastRef.current = evento.at
+    if (evento.notificacion?.leida === false) {
+      mostrar(etiqueta(evento.notificacion.tipo), 'info')
     }
-  }, [usuario?.id, location.pathname])
+  }, [evento, mostrar])
 
   return (
     <div className={`min-h-screen bg-canvas ${tema}`.trim()}>

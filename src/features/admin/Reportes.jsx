@@ -141,7 +141,19 @@ export default function Reportes() {
           dialogo.dias,
           motivo || null,
         )
-        mostrar('Reporte resuelto.', 'exito')
+        if (dialogo.accion === 'ban_temporal' || dialogo.accion === 'ban_permanente') {
+          try {
+            await adminRepo.sincronizarBan(dialogo.reporte.perfilId)
+            mostrar('Reporte resuelto y bloqueo de acceso sincronizado.', 'exito')
+          } catch (errSync) {
+            mostrar(
+              `Reporte resuelto, pero no se pudo sincronizar el bloqueo de acceso: ${mensajeError(errSync)}`,
+              'error',
+            )
+          }
+        } else {
+          mostrar('Reporte resuelto.', 'exito')
+        }
       }
       setDialogo(null)
       await recargar()
