@@ -5,8 +5,10 @@ import { useToast } from '@/components/ui/Toast.jsx'
 import * as perfilRepo from '@/lib/data/perfilTrabajador.repo.js'
 import * as oficiosRepo from '@/lib/data/oficios.repo.js'
 import * as subareasRepo from '@/lib/data/subareas.repo.js'
+import * as redesRepo from '@/lib/data/redes.repo.js'
 import { subirAvatar } from '@/lib/data/almacenamiento.js'
 import { calcularCompletitud } from '@/lib/perfil.js'
+import { validarRedes } from '@/lib/redes.js'
 import { mensajeError } from '@/lib/errores.js'
 import MapaUbicacion from '@/components/mapa/MapaUbicacion.jsx'
 import Button from '@/components/ui/Button.jsx'
@@ -16,6 +18,7 @@ import PageHeader from '@/components/ui/PageHeader.jsx'
 import { SkeletonCard } from '@/components/ui/Skeleton.jsx'
 import Textarea from '@/components/ui/Textarea.jsx'
 import OficioPicker from '@/features/oficios/OficioPicker.jsx'
+import EditorRedes from '@/features/perfiles/EditorRedes.jsx'
 import AvatarUploader from './AvatarUploader.jsx'
 
 function Completitud({ perfil }) {
@@ -78,6 +81,8 @@ export default function PerfilTrabajador({ modo = 'edicion', onGuardado }) {
   const [catalogoOficios, setCatalogoOficios] = useState([])
   const [subareas, setSubareas] = useState([])
   const [opcionesSubareas, setOpcionesSubareas] = useState({})
+  const [redes, setRedes] = useState({})
+  const [erroresRedes, setErroresRedes] = useState({})
 
   useEffect(() => {
     let activo = true
@@ -85,8 +90,9 @@ export default function PerfilTrabajador({ modo = 'edicion', onGuardado }) {
       perfilRepo.obtener(usuario.id),
       oficiosRepo.listarVisibles(),
       subareasRepo.listarDelTrabajador(usuario.id),
+      redesRepo.obtener(usuario.id),
     ])
-      .then(([perfil, catalogo, misSubareas]) => {
+      .then(([perfil, catalogo, misSubareas, redesGuardadas]) => {
         if (!activo) return
         setDescripcion(perfil.descripcion ?? '')
         setExperiencia(perfil.experiencia ?? '')
@@ -105,6 +111,7 @@ export default function PerfilTrabajador({ modo = 'edicion', onGuardado }) {
               oficioId: s.oficioId,
             })),
         )
+        setRedes(redesGuardadas ?? {})
         setCargando(false)
       })
       .catch(() => activo && setCargando(false))
@@ -172,8 +179,17 @@ export default function PerfilTrabajador({ modo = 'edicion', onGuardado }) {
       setError('El nombre y el apellido no pueden quedar vacíos.')
       return
     }
+
+    const { redes: redesNormalizadas, errores: erroresEncontrados } = validarRedes(redes)
+    if (Object.keys(erroresEncontrados).length > 0) {
+      setErroresRedes(erroresEncontrados)
+      setError('Revisá los enlaces de redes sociales.')
+      return
+    }
+
     try {
       setGuardando(true)
+      setErroresRedes({})
       const datos = { nombre, apellido, telefono }
       if (avatarFile) {
         datos.avatar = await subirAvatar(usuario.id, avatarFile)
@@ -189,6 +205,8 @@ export default function PerfilTrabajador({ modo = 'edicion', onGuardado }) {
         oficios,
         subareas,
       })
+      await redesRepo.guardar(usuario.id, redesNormalizadas)
+      setRedes(redesNormalizadas)
       mostrar('Perfil actualizado.', 'exito')
       onGuardado?.()
     } catch (err) {
@@ -293,6 +311,15 @@ export default function PerfilTrabajador({ modo = 'edicion', onGuardado }) {
               </p>
             </div>
           </Card>
+
+          <EditorRedes
+            value={redes}
+            onChange={(nuevasRedes) => {
+              setRedes(nuevasRedes)
+              setErroresRedes({})
+            }}
+            errores={erroresRedes}
+          />
 
           <Card className="space-y-4">
             <div>

@@ -18,6 +18,7 @@ import { SkeletonCard } from '@/components/ui/Skeleton.jsx'
 import Textarea from '@/components/ui/Textarea.jsx'
 import MapaUbicacion from '@/components/mapa/MapaUbicacion.jsx'
 import TelefonoContacto from '@/components/TelefonoContacto.jsx'
+import RedesSociales from './RedesSociales.jsx'
 
 const ROL = {
   cliente: 'Cliente',
@@ -299,6 +300,10 @@ export default function PublicProfile() {
           </div>
         </div>
       </Card>
+
+      {perfil.rol !== 'admin' && perfil.habilitado && (
+        <RedesSociales redes={perfil.redes} nombre={perfil.nombre} />
+      )}
 
       {!perfil.habilitado && (
         <Card className="border-warning/25 bg-amber-50">

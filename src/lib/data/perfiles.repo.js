@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase.js'
 import { estaHabilitado } from '@/lib/cuentas.js'
 import { urlPublica } from './almacenamiento.js'
+import * as redesRepo from './redes.repo.js'
 
 /**
  * Perfiles públicos: consulta la información visible de un usuario
@@ -30,7 +31,7 @@ export async function obtenerBase(id) {
 }
 
 export async function obtenerTrabajador(id) {
-  const [base, pt, relaciones, subareas, portfolio] = await Promise.all([
+  const [base, pt, relaciones, subareas, portfolio, redes] = await Promise.all([
     obtenerBase(id),
     supabase
       .from('perfiles_trabajador')
@@ -50,6 +51,7 @@ export async function obtenerTrabajador(id) {
       .select('storage_path, descripcion')
       .eq('trabajador_id', id)
       .order('created_at', { ascending: false }),
+    redesRepo.obtener(id),
   ])
 
   return {
@@ -75,22 +77,27 @@ export async function obtenerTrabajador(id) {
       url: urlPublica('portfolio-fotos', p.storage_path),
       descripcion: p.descripcion ?? '',
     })),
+    redes,
   }
 }
 
 export async function obtenerCliente(id) {
-  const base = await obtenerBase(id)
-  const { data: pc } = await supabase
-    .from('perfiles_cliente')
-    .select('zona, descripcion, latitud, longitud')
-    .eq('id', id)
-    .maybeSingle()
+  const [base, pc, redes] = await Promise.all([
+    obtenerBase(id),
+    supabase
+      .from('perfiles_cliente')
+      .select('zona, descripcion, latitud, longitud')
+      .eq('id', id)
+      .maybeSingle(),
+    redesRepo.obtener(id),
+  ])
   return {
     ...base,
-    zona: pc?.zona ?? '',
-    descripcion: pc?.descripcion ?? '',
-    latitud: pc?.latitud ?? null,
-    longitud: pc?.longitud ?? null,
+    zona: pc.data?.zona ?? '',
+    descripcion: pc.data?.descripcion ?? '',
+    latitud: pc.data?.latitud ?? null,
+    longitud: pc.data?.longitud ?? null,
+    redes,
   }
 }
 

@@ -5,9 +5,12 @@ import { useToast } from '@/components/ui/Toast.jsx'
 import * as perfilClienteRepo from '@/lib/data/perfilCliente.repo.js'
 import * as propuestasRepo from '@/lib/data/propuestas.repo.js'
 import * as solicitudesRepo from '@/lib/data/solicitudes.repo.js'
+import * as redesRepo from '@/lib/data/redes.repo.js'
 import { subirAvatar } from '@/lib/data/almacenamiento.js'
+import { validarRedes } from '@/lib/redes.js'
 import { mensajeError } from '@/lib/errores.js'
 import AvatarUploader from '@/features/trabajador/AvatarUploader.jsx'
+import EditorRedes from '@/features/perfiles/EditorRedes.jsx'
 import MapaUbicacion from '@/components/mapa/MapaUbicacion.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Card from '@/components/ui/Card.jsx'
@@ -42,6 +45,8 @@ export default function Perfil() {
   const [latitud, setLatitud] = useState(null)
   const [longitud, setLongitud] = useState(null)
   const [descripcion, setDescripcion] = useState('')
+  const [redes, setRedes] = useState({})
+  const [erroresRedes, setErroresRedes] = useState({})
   const [stats, setStats] = useState(null)
 
   useEffect(() => {
@@ -50,14 +55,14 @@ export default function Perfil() {
       return
     }
     let activo = true
-    perfilClienteRepo
-      .obtener(usuario.id)
-      .then((p) => {
+    Promise.all([perfilClienteRepo.obtener(usuario.id), redesRepo.obtener(usuario.id)])
+      .then(([p, redesGuardadas]) => {
         if (!activo) return
         setZona(p.zona)
         setLatitud(p.latitud)
         setLongitud(p.longitud)
         setDescripcion(p.descripcion)
+        setRedes(redesGuardadas ?? {})
       })
       .finally(() => activo && setCargando(false))
     return () => {
@@ -103,14 +108,24 @@ export default function Perfil() {
       return
     }
 
+    const { redes: redesNormalizadas, errores: erroresEncontrados } = validarRedes(redes)
+    if (Object.keys(erroresEncontrados).length > 0) {
+      setErroresRedes(erroresEncontrados)
+      setError('Revisá los enlaces de redes sociales.')
+      return
+    }
+
     try {
       setGuardando(true)
+      setErroresRedes({})
       const datos = { nombre, apellido, telefono }
       if (avatarFile) datos.avatar = await subirAvatar(usuario.id, avatarFile)
 
       await actualizarUsuario(datos)
       if (esCliente) {
         await perfilClienteRepo.guardar(usuario.id, { zona, descripcion, latitud, longitud })
+        await redesRepo.guardar(usuario.id, redesNormalizadas)
+        setRedes(redesNormalizadas)
       }
       setAvatarFile(null)
       mostrar('Datos actualizados.', 'exito')
@@ -205,6 +220,17 @@ export default function Perfil() {
             placeholder="Contá brevemente qué tipo de trabajos solés necesitar."
           />
         </Card>
+      )}
+
+      {esCliente && (
+        <EditorRedes
+          value={redes}
+          onChange={(nuevasRedes) => {
+            setRedes(nuevasRedes)
+            setErroresRedes({})
+          }}
+          errores={erroresRedes}
+        />
       )}
 
       {usuario?.rol === 'trabajador' && (
