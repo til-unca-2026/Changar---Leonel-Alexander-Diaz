@@ -12,6 +12,7 @@ import Badge from '@/components/ui/Badge.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Card from '@/components/ui/Card.jsx'
 import FileDrop from '@/components/ui/FileDrop.jsx'
+import PageHeader from '@/components/ui/PageHeader.jsx'
 import Spinner from '@/components/ui/Spinner.jsx'
 import TelefonoContacto from '@/components/TelefonoContacto.jsx'
 import Textarea from '@/components/ui/Textarea.jsx'
@@ -257,13 +258,12 @@ export default function DetalleContratacion() {
   const recibida = valoraciones.find((v) => v.destinatarioId === usuario.id)
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <div className="flex items-center gap-3">
-        <Link to={`${base}/contrataciones`} className="font-bold text-link">
-          ←
-        </Link>
-        <h1 className="text-2xl font-extrabold">Detalle de la contratación</h1>
-      </div>
+    <div className="mx-auto max-w-4xl space-y-6">
+      <PageHeader
+        titulo="Detalle de la contratación"
+        descripcion={`${contratacion.oficioNombre} · ${contratacion.solicitudTitulo}`}
+        volver={`${base}/contrataciones`}
+      />
 
       {/* Resumen */}
       <Card>
@@ -271,7 +271,7 @@ export default function DetalleContratacion() {
           <div className="flex min-w-0 items-center gap-3">
             <Avatar usuario={contraparte} tamano="lg" />
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-primary">{contratacion.oficioNombre}</p>
+              <p className="text-xs font-semibold text-accent-dark">{contratacion.oficioNombre}</p>
               <h2 className="truncate text-lg font-extrabold text-ink">
                 {contraparte.nombre} {contraparte.apellido}
               </h2>
@@ -347,7 +347,7 @@ export default function DetalleContratacion() {
             )}
 
             {miVal ? (
-              <p className="rounded-xl bg-primary-soft px-3 py-2 text-sm font-semibold text-primary">
+              <p className="rounded-xl bg-accent-soft px-3 py-2 text-sm font-semibold text-accent-dark">
                 Ya valoraste este servicio con {miVal.puntuacion}{' '}
                 {miVal.puntuacion === 1 ? 'estrella' : 'estrellas'}.
               </p>

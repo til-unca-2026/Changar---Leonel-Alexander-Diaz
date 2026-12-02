@@ -4,10 +4,21 @@ import * as perfilesRepo from '@/lib/data/perfiles.repo.js'
 import { aproximarCoordenadas } from '@/lib/geo.js'
 import Button from '@/components/ui/Button.jsx'
 import Card from '@/components/ui/Card.jsx'
+import EmptyState from '@/components/ui/EmptyState.jsx'
 import Input from '@/components/ui/Input.jsx'
+import PageHeader from '@/components/ui/PageHeader.jsx'
 import Select from '@/components/ui/Select.jsx'
-import Spinner from '@/components/ui/Spinner.jsx'
+import { SkeletonCard } from '@/components/ui/Skeleton.jsx'
 import TarjetaProfesional from './TarjetaProfesional.jsx'
+
+function IconoBuscar() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m21 21-4.3-4.3" />
+    </svg>
+  )
+}
 
 export default function Explorar() {
   const oficios = useOficios()
@@ -78,22 +89,25 @@ export default function Explorar() {
   }
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-extrabold lg:text-3xl">Buscar profesional</h1>
-        <p className="mt-1 text-muted">
-          Encontrá trabajadores con perfil completo y enviales una solicitud directa.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        titulo="Buscar profesional"
+        descripcion="Encontrá trabajadores con perfil completo y enviales una solicitud directa."
+      />
 
       <Card className="space-y-3">
         <Input
+          aria-label="Buscar profesionales por nombre, oficio o zona"
           placeholder="Buscar por nombre, oficio o zona…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
         <div className="grid gap-3 sm:grid-cols-3">
-          <Select value={oficioId} onChange={(e) => setOficioId(e.target.value)}>
+          <Select
+            aria-label="Filtrar por oficio"
+            value={oficioId}
+            onChange={(e) => setOficioId(e.target.value)}
+          >
             <option value="">Todos los oficios</option>
             {oficios.map((o) => (
               <option key={o.id} value={o.id}>
@@ -102,11 +116,16 @@ export default function Explorar() {
             ))}
           </Select>
           <Input
+            aria-label="Filtrar por zona"
             placeholder="Zona"
             value={zona}
             onChange={(e) => setZona(e.target.value)}
           />
-          <Select value={minRating} onChange={(e) => setMinRating(Number(e.target.value))}>
+          <Select
+            aria-label="Filtrar por valoración mínima"
+            value={minRating}
+            onChange={(e) => setMinRating(Number(e.target.value))}
+          >
             <option value={0}>Cualquier valoración</option>
             <option value={1}>1★ o más</option>
             <option value={2}>2★ o más</option>
@@ -127,6 +146,7 @@ export default function Explorar() {
           </Button>
           {cerca && (
             <Select
+              aria-label="Radio de búsqueda"
               className="w-36"
               value={radioKm}
               onChange={(e) => setRadioKm(Number(e.target.value))}
@@ -147,20 +167,21 @@ export default function Explorar() {
       </Card>
 
       {cargando ? (
-        <div className="flex justify-center py-12 text-primary">
-          <Spinner className="h-8 w-8" />
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
         </div>
       ) : resultados.length === 0 ? (
-        <Card className="py-10 text-center">
-          <p className="font-semibold text-ink">No encontramos profesionales</p>
-          <p className="mt-1 text-sm text-muted">
-            Probá con otros filtros. Solo mostramos quienes tienen el perfil completo.
-          </p>
-        </Card>
+        <EmptyState
+          icono={<IconoBuscar />}
+          titulo="No encontramos profesionales"
+          descripcion="Probá con otros filtros o ampliá la zona. Solo mostramos perfiles completos."
+        />
       ) : (
         <>
-          <p className="text-sm text-muted">
-            {resultados.length} {resultados.length === 1 ? 'profesional' : 'profesionales'}
+          <p className="text-sm font-semibold text-muted">
+            {resultados.length} {resultados.length === 1 ? 'profesional encontrado' : 'profesionales encontrados'}
           </p>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {resultados.map((p) => (

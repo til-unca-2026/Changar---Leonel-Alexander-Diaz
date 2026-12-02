@@ -37,7 +37,7 @@ export default function TarjetaProfesional({ perfil, oficioFiltro = '' }) {
           </Link>
           {perfil.zona && <p className="truncate text-xs text-muted">{perfil.zona}</p>}
           {perfil.distanciaKm != null && (
-            <p className="text-xs font-semibold text-primary">
+            <p className="text-xs font-semibold text-accent-dark">
               A {formatearDistancia(perfil.distanciaKm)} de tu ubicación
             </p>
           )}
@@ -52,7 +52,7 @@ export default function TarjetaProfesional({ perfil, oficioFiltro = '' }) {
           {perfil.oficios.map((oficio) => (
             <span
               key={oficio}
-              className="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary"
+              className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent-dark"
             >
               {oficio}
             </span>
@@ -71,19 +71,22 @@ export default function TarjetaProfesional({ perfil, oficioFiltro = '' }) {
       )}
 
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-        <Link to={`/perfiles/${perfil.id}`} className="flex-1">
-          <Button variante="outline" className="w-full">
-            Ver perfil
-          </Button>
-        </Link>
+        <Button
+          as={Link}
+          to={`/perfiles/${perfil.id}`}
+          variante="outline"
+          className="w-full sm:flex-1"
+        >
+          Ver perfil
+        </Button>
         {perfil.suspendido ? (
           <Button className="w-full sm:flex-1" disabled>
             No disponible
           </Button>
         ) : (
-          <Link to={urlSolicitud} className="flex-1">
-            <Button className="w-full">Enviar solicitud</Button>
-          </Link>
+          <Button as={Link} to={urlSolicitud} variante="accent" className="w-full sm:flex-1">
+            Enviar solicitud
+          </Button>
         )}
       </div>
     </Card>

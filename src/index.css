@@ -1,18 +1,15 @@
 @import 'tailwindcss';
 
 /*
- * Tokens de diseño de ChangAr, extraídos de los mockups.
- * Tailwind v4 genera utilidades a partir de estas variables
- * (ej: --color-primary -> bg-primary / text-primary / border-primary).
+ * Tokens de diseño de ChangAr.
  *
- * Temas por rol (sobrescriben --color-primary en el subárbol autenticado):
- * - Trabajador: azul (default)
- * - Cliente: verde (green-700)
- * - Admin: violeta
+ * La marca usa un azul único para toda la aplicación. El rol se representa
+ * con un acento (verde para cliente, violeta para admin) que se aplica a
+ * identidad, navegación activa y detalles, no a todo el chrome.
  *
- * La banda superior usa --color-primary-dark (más profunda) para que el
- * logo, los iconos y el nombre de usuario en blanco siempre tengan
- * contraste AA.
+ * Tailwind v4 genera utilidades a partir de estas variables:
+ * --color-primary -> bg-primary / text-primary / border-primary
+ * --color-accent  -> bg-accent / text-accent / border-accent
  */
 @theme {
   --color-primary: #2563eb;
@@ -21,37 +18,44 @@
   /* Azul fijo para links sobre fondo blanco/canvas, independiente del rol. */
   --color-link: #2563eb;
 
+  --color-accent: #2563eb;
+  --color-accent-soft: #eff6ff;
+  --color-accent-dark: #1d4ed8;
+
   --color-ink: #0f172a;
-  --color-muted: #64748b;
+  --color-muted: #475569;
   --color-line: #e2e8f0;
   --color-surface: #ffffff;
   --color-canvas: #f8fafc;
 
-  --color-success: #22c55e;
-  --color-warning: #f59e0b;
-  --color-danger: #ef4444;
-  --color-new: #8b5cf6;
+  /* Tonos oscurecidos para que el texto sobre fondos suaves cumpla AA. */
+  --color-success: #15803d;
+  --color-warning: #b45309;
+  --color-danger: #b91c1c;
 
   --font-sans: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
 
   --radius-card: 1.25rem;
+  --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.04), 0 12px 32px -20px rgb(15 23 42 / 0.24);
+  --shadow-card-hover: 0 2px 4px 0 rgb(15 23 42 / 0.06), 0 18px 44px -22px rgb(15 23 42 / 0.3);
 }
 
 .tema-cliente {
-  --color-primary: #15803d;
-  --color-primary-dark: #166534;
-  --color-primary-soft: #f0fdf4;
+  --color-accent: #15803d;
+  --color-accent-soft: #f0fdf4;
+  --color-accent-dark: #166534;
 }
 
 .tema-admin {
-  --color-primary: #7c3aed;
-  --color-primary-dark: #6d28d9;
-  --color-primary-soft: #f5f3ff;
+  --color-accent: #7c3aed;
+  --color-accent-soft: #f5f3ff;
+  --color-accent-dark: #6d28d9;
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
   }
 
   body {
@@ -61,6 +65,21 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  header :focus-visible,
+  .fondo-oscuro :focus-visible {
+    outline-color: #ffffff;
   }
 
   button {
@@ -71,7 +90,52 @@
   .pb-safe {
     padding-bottom: env(safe-area-inset-bottom);
   }
+
   .pt-safe {
     padding-top: env(safe-area-inset-top);
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animar-entrada {
+  animation: entrar 0.18s ease-out both;
+}
+
+.animar-hoja {
+  animation: subir 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }

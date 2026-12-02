@@ -13,7 +13,8 @@ import Badge from '@/components/ui/Badge.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Card from '@/components/ui/Card.jsx'
 import ConfirmarAccion from '@/components/ui/ConfirmarAccion.jsx'
-import Spinner from '@/components/ui/Spinner.jsx'
+import EmptyState from '@/components/ui/EmptyState.jsx'
+import { SkeletonCard } from '@/components/ui/Skeleton.jsx'
 import Textarea from '@/components/ui/Textarea.jsx'
 import MapaUbicacion from '@/components/mapa/MapaUbicacion.jsx'
 import TelefonoContacto from '@/components/TelefonoContacto.jsx'
@@ -22,6 +23,14 @@ const ROL = {
   cliente: 'Cliente',
   trabajador: 'Trabajador',
   admin: 'Administrador',
+}
+
+function IconoPerfil() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6" aria-hidden="true">
+      <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0" />
+    </svg>
+  )
 }
 
 /** Etiquetas del historial de sanciones. */
@@ -249,40 +258,50 @@ export default function PublicProfile() {
 
   if (cargando) {
     return (
-      <div className="flex justify-center py-16 text-primary">
-        <Spinner className="h-8 w-8" />
+      <div className="mx-auto max-w-5xl space-y-4">
+        <SkeletonCard />
+        <SkeletonCard />
+        <SkeletonCard />
       </div>
     )
   }
 
   if (!perfil) {
     return (
-      <Card className="py-10 text-center">
-        <p className="font-bold text-ink">No encontramos este perfil</p>
-        <Link to="/" className="mt-3 inline-block font-bold text-link">
-          Volver al inicio
-        </Link>
-      </Card>
+      <div className="mx-auto max-w-5xl">
+        <EmptyState
+          icono={<IconoPerfil />}
+          titulo="No encontramos este perfil"
+          descripcion="El perfil puede haber cambiado de estado o el enlace ya no estar disponible."
+          accion={
+            <Button as={Link} to="/" variante="outline">
+              Volver al inicio
+            </Button>
+          }
+        />
+      </div>
     )
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <Card className="flex items-center gap-4">
-        <Avatar usuario={perfil} tamano="lg" />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-extrabold text-ink">
-              {perfil.nombre} {perfil.apellido}
-            </h1>
-            <Badge estado="neutral">{ROL[perfil.rol]}</Badge>
+    <div className="mx-auto max-w-5xl space-y-5">
+      <Card className="border-accent/20 bg-accent-soft/40">
+        <div className="flex items-center gap-4">
+          <Avatar usuario={perfil} tamano="lg" className="ring-4 ring-surface" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl font-extrabold text-ink sm:text-2xl">
+                {perfil.nombre} {perfil.apellido}
+              </h1>
+              <Badge estado="neutral">{ROL[perfil.rol]}</Badge>
+            </div>
+            <p className="mt-1 text-sm text-muted">En ChangAr {fechaRelativa(perfil.createdAt)}</p>
           </div>
-          <p className="mt-1 text-sm text-muted">En ChangAr {fechaRelativa(perfil.createdAt)}</p>
         </div>
       </Card>
 
       {!perfil.habilitado && (
-        <Card className="border-amber-200 bg-amber-50">
+        <Card className="border-warning/25 bg-amber-50">
           <p className="font-bold text-warning">
             {perfil.activo === false ? 'Cuenta bloqueada' : 'Cuenta suspendida'}
           </p>
@@ -306,7 +325,7 @@ export default function PublicProfile() {
                 ★ {reputacion.promedio}
               </span>
             ) : (
-              <span className="rounded-full bg-violet-50 px-2 py-0.5 text-xs font-bold text-new">
+              <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent-dark">
                 Nuevo
               </span>
             )}
@@ -537,7 +556,7 @@ export default function PublicProfile() {
           <h2 className="mb-3 text-lg font-bold text-warning">Contratos cancelados</h2>
           <div className="space-y-3">
             {cancelados.map((r) => (
-              <Card key={r.contratacionId} className="border-amber-200">
+              <Card key={r.contratacionId} className="border-warning/25">
                 <div className="flex items-center gap-3">
                   <Avatar
                     usuario={{
@@ -588,7 +607,7 @@ export default function PublicProfile() {
           <h2 className="mb-3 text-lg font-bold text-danger">Contratos reportados</h2>
           <div className="space-y-3">
             {reportes.map((r) => (
-              <Card key={r.contratacionId} className="border-red-200">
+              <Card key={r.contratacionId} className="border-danger/20">
                 <div className="flex items-center gap-3">
                   <Avatar
                     usuario={{

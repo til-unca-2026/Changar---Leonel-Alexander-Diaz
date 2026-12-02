@@ -14,6 +14,7 @@ import Badge from '@/components/ui/Badge.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Card from '@/components/ui/Card.jsx'
 import Input from '@/components/ui/Input.jsx'
+import PageHeader from '@/components/ui/PageHeader.jsx'
 import Textarea from '@/components/ui/Textarea.jsx'
 import Spinner from '@/components/ui/Spinner.jsx'
 import BannerCliente from './BannerCliente.jsx'
@@ -235,16 +236,12 @@ export default function DetalleSolicitud() {
     Boolean(solicitud.trabajadorDestinoId) && solicitud.trabajadorDestinoId === usuario.id
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <div className="flex items-center gap-3">
-        <Link
-          to={esPersonal ? '/trabajador' : '/trabajador/explorar'}
-          className="font-bold text-link"
-        >
-          ←
-        </Link>
-        <h1 className="text-2xl font-extrabold">Detalle de la solicitud</h1>
-      </div>
+    <div className="mx-auto max-w-4xl space-y-6">
+      <PageHeader
+        titulo="Detalle de la solicitud"
+        descripcion={solicitud.oficioNombre}
+        volver={esPersonal ? '/trabajador' : '/trabajador/explorar'}
+      />
 
       {esPersonal && (
         <BannerCliente
@@ -255,7 +252,7 @@ export default function DetalleSolicitud() {
 
       <Card>
         <div className="flex items-start justify-between gap-3">
-          <p className="text-sm font-semibold text-primary">{solicitud.oficioNombre}</p>
+          <p className="text-sm font-semibold text-accent-dark">{solicitud.oficioNombre}</p>
           <Badge estado={solicitud.estado} />
         </div>
         <h2 className="mt-1 text-xl font-extrabold">{solicitud.titulo}</h2>
@@ -303,7 +300,7 @@ export default function DetalleSolicitud() {
       </Card>
 
       {miPropuesta ? (
-        <Card className="border-primary/30 bg-primary-soft">
+        <Card className="border-accent/30 bg-accent-soft">
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-bold text-ink">
               {miPropuesta.estado === 'retirada'
@@ -381,12 +378,13 @@ export default function DetalleSolicitud() {
               )}
 
               {contratacion && (
-                <Link
+                <Button
+                  as={Link}
                   to={`/trabajador/contrataciones/${contratacion.id}`}
-                  className="mt-3 block sm:inline-block"
+                  className="mt-3 w-full sm:w-auto"
                 >
-                  <Button className="w-full sm:w-auto">Ver contratación</Button>
-                </Link>
+                  Ver contratación
+                </Button>
               )}
             </>
           )}
@@ -396,16 +394,19 @@ export default function DetalleSolicitud() {
           <p className="font-semibold text-ink">Esta solicitud ya no acepta propuestas.</p>
         </Card>
       ) : !completitud?.completo ? (
-        <Card className="border-amber-200 bg-amber-50">
+        <Card className="border-warning/25 bg-amber-50/60">
           <p className="font-bold text-warning">Necesitás completar tu perfil</p>
           <p className="mt-1 text-sm text-muted">
             Para postularte necesitás descripción, ubicación y al menos un oficio.
           </p>
-          <Link to="/trabajador/perfil" className="mt-3 block sm:inline-block">
-            <Button variante="outline" className="w-full sm:w-auto">
-              Completar perfil
-            </Button>
-          </Link>
+          <Button
+            as={Link}
+            to="/trabajador/perfil"
+            variante="outline"
+            className="mt-3 w-full sm:w-auto"
+          >
+            Completar perfil
+          </Button>
         </Card>
       ) : esPersonal ? (
         <Card>

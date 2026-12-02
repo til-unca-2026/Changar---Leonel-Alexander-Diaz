@@ -13,6 +13,7 @@ import PortfolioMini from '@/components/PortfolioMini.jsx'
 import Badge from '@/components/ui/Badge.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Card from '@/components/ui/Card.jsx'
+import PageHeader from '@/components/ui/PageHeader.jsx'
 import Spinner from '@/components/ui/Spinner.jsx'
 
 export default function DetalleSolicitud() {
@@ -140,17 +141,16 @@ export default function DetalleSolicitud() {
     Number(propuestaPendiente.presupuesto) > Number(solicitud.presupuestoMax)
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <div className="flex items-center gap-3">
-        <Link to="/cliente/solicitudes" className="font-bold text-link">
-          ←
-        </Link>
-        <h1 className="text-2xl font-extrabold">Detalle de la solicitud</h1>
-      </div>
+    <div className="mx-auto max-w-4xl space-y-6">
+      <PageHeader
+        titulo="Detalle de la solicitud"
+        descripcion={solicitud.oficioNombre}
+        volver="/cliente/solicitudes"
+      />
 
       <Card>
         <div className="flex items-start justify-between gap-3">
-          <p className="text-sm font-semibold text-primary">{solicitud.oficioNombre}</p>
+          <p className="text-sm font-semibold text-accent-dark">{solicitud.oficioNombre}</p>
           <Badge estado={solicitud.estado} />
         </div>
         <h2 className="mt-1 text-xl font-extrabold">{solicitud.titulo}</h2>
@@ -211,7 +211,7 @@ export default function DetalleSolicitud() {
       </Card>
 
       {esPersonal && propuestaPendiente && solicitud.estado === 'abierta' && (
-        <Card className="border-primary/40 bg-primary-soft">
+        <Card className="border-accent/30 bg-accent-soft">
           <p className="font-bold text-ink">
             {propuestaPendiente.trabajadorNombre} {propuestaPendiente.trabajadorApellido} aceptó
             tu solicitud
@@ -275,7 +275,7 @@ export default function DetalleSolicitud() {
       )}
 
       {contratacion && (
-        <Card className="border-primary/30 bg-primary-soft">
+        <Card className="border-accent/30 bg-accent-soft">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="font-bold text-ink">Solicitud asignada</p>
@@ -283,9 +283,9 @@ export default function DetalleSolicitud() {
                 Ya podés coordinar con la persona contratada.
               </p>
             </div>
-            <Link to={`/cliente/contrataciones/${contratacion.id}`}>
-              <Button>Ver contratación</Button>
-            </Link>
+            <Button as={Link} to={`/cliente/contrataciones/${contratacion.id}`}>
+              Ver contratación
+            </Button>
           </div>
         </Card>
       )}

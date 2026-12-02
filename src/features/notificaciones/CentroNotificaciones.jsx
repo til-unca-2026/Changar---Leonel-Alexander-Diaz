@@ -8,7 +8,17 @@ import { destino, etiqueta } from '@/lib/notificaciones.js'
 import { fechaRelativa } from '@/lib/format.js'
 import Button from '@/components/ui/Button.jsx'
 import Card from '@/components/ui/Card.jsx'
-import Spinner from '@/components/ui/Spinner.jsx'
+import EmptyState from '@/components/ui/EmptyState.jsx'
+import PageHeader from '@/components/ui/PageHeader.jsx'
+import { SkeletonCard } from '@/components/ui/Skeleton.jsx'
+
+function IconoCampana() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6" aria-hidden="true">
+      <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />
+    </svg>
+  )
+}
 
 export default function CentroNotificaciones() {
   const { usuario } = useAuth()
@@ -58,62 +68,76 @@ export default function CentroNotificaciones() {
   const hayNoLeidas = notificaciones.some((n) => !n.leida)
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-extrabold lg:text-3xl">Notificaciones</h1>
-        {hayNoLeidas && (
-          <Button variante="outline" className="w-auto px-4 py-2 text-sm" onClick={marcarTodas}>
-            Marcar todas como leídas
-          </Button>
-        )}
-      </div>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader
+        titulo="Notificaciones"
+        descripcion="Novedades sobre propuestas, contrataciones y valoraciones."
+        accion={
+          hayNoLeidas ? (
+            <Button variante="outline" tamano="sm" onClick={marcarTodas}>
+              Marcar todas como leídas
+            </Button>
+          ) : null
+        }
+      />
 
       {cargando ? (
-        <div className="flex justify-center py-12 text-primary">
-          <Spinner className="h-8 w-8" />
+        <div className="space-y-2">
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
         </div>
       ) : notificaciones.length === 0 ? (
-        <Card className="py-10 text-center">
-          <p className="font-semibold text-ink">No tenés notificaciones</p>
-          <p className="mt-1 text-sm text-muted">
-            Acá vas a ver novedades sobre propuestas, contrataciones y valoraciones.
-          </p>
-        </Card>
+        <EmptyState
+          icono={<IconoCampana />}
+          titulo="No tenés notificaciones"
+          descripcion="Acá vas a ver novedades sobre propuestas, contrataciones y valoraciones."
+        />
       ) : (
         <div className="space-y-2">
           {notificaciones.map((n) => {
             const enlace = destino(n.tipo, n.referencia_id, usuario.rol)
-            const contenido = (
+            const texto = (
+              <>
+                <p className={`text-sm ${n.leida ? 'text-ink' : 'font-bold text-ink'}`}>
+                  {etiqueta(n.tipo)}
+                </p>
+                <p className="text-xs text-muted">{fechaRelativa(n.created_at)}</p>
+              </>
+            )
+
+            return (
               <Card
-                className={`flex items-start gap-3 ${n.leida ? '' : 'border-primary/40'}`}
+                key={n.id}
+                interactive={Boolean(enlace)}
+                className={`flex items-start gap-3 ${n.leida ? '' : 'border-accent/35 bg-accent-soft/40'}`}
               >
                 {!n.leida && (
-                  <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-primary" />
+                  <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-accent" />
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className={`text-sm ${n.leida ? 'text-ink' : 'font-bold text-ink'}`}>
-                    {etiqueta(n.tipo)}
-                  </p>
-                  <p className="text-xs text-muted">{fechaRelativa(n.created_at)}</p>
+                  {enlace ? (
+                    <Link
+                      to={enlace}
+                      onClick={() => !n.leida && marcar(n.id)}
+                      className="block rounded-lg"
+                    >
+                      {texto}
+                    </Link>
+                  ) : (
+                    texto
+                  )}
                 </div>
                 {!n.leida && (
                   <button
                     type="button"
                     onClick={() => marcar(n.id)}
-                    className="text-xs font-bold text-primary"
+                    className="shrink-0 text-xs font-bold text-accent-dark"
                   >
                     Marcar leída
                   </button>
                 )}
               </Card>
-            )
-
-            return enlace ? (
-              <Link key={n.id} to={enlace} onClick={() => !n.leida && marcar(n.id)} className="block">
-                {contenido}
-              </Link>
-            ) : (
-              <div key={n.id}>{contenido}</div>
             )
           })}
         </div>

@@ -9,7 +9,7 @@ export default function TarjetaContratacion({ contratacion, esCliente, base }) {
 
   return (
     <Link to={`${base}/contrataciones/${contratacion.id}`} className="block">
-      <Card className="transition hover:border-primary/40">
+      <Card interactive>
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 items-center gap-3">
             <Avatar usuario={contraparte} tamano="md" />

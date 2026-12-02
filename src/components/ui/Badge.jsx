@@ -15,6 +15,9 @@ const VARIANTES = {
   completado: 'bg-green-50 text-success',
   cancelado: 'bg-red-50 text-danger',
   reportado: 'bg-red-50 text-danger',
+  aprobado: 'bg-green-50 text-success',
+  revision: 'bg-amber-50 text-warning',
+  suspendido: 'bg-red-50 text-danger',
   neutral: 'bg-slate-100 text-muted',
 }
 
@@ -35,13 +38,19 @@ const ETIQUETAS = {
   completado: 'Completado',
   cancelado: 'Cancelado',
   reportado: 'Reportado',
+  aprobado: 'Aprobado',
+  revision: 'En revisión',
+  suspendido: 'Suspendido',
 }
 
-export default function Badge({ estado = 'neutral', children, className = '' }) {
+export default function Badge({ estado = 'neutral', punto = false, children, className = '' }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold ${VARIANTES[estado] ?? VARIANTES.neutral} ${className}`}
+      className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold ${
+        VARIANTES[estado] ?? VARIANTES.neutral
+      } ${className}`}
     >
+      {punto && <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-current opacity-80" aria-hidden="true" />}
       {children ?? ETIQUETAS[estado] ?? estado}
     </span>
   )

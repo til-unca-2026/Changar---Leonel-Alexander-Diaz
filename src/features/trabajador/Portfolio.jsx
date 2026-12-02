@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext.jsx'
 import { useToast } from '@/components/ui/Toast.jsx'
 import * as portfolioRepo from '@/lib/data/portfolio.repo.js'
@@ -7,9 +6,11 @@ import { fechaRelativa } from '@/lib/format.js'
 import { mensajeError } from '@/lib/errores.js'
 import Button from '@/components/ui/Button.jsx'
 import Card from '@/components/ui/Card.jsx'
-import Input from '@/components/ui/Input.jsx'
+import EmptyState from '@/components/ui/EmptyState.jsx'
 import FileDrop from '@/components/ui/FileDrop.jsx'
-import Spinner from '@/components/ui/Spinner.jsx'
+import Input from '@/components/ui/Input.jsx'
+import PageHeader from '@/components/ui/PageHeader.jsx'
+import Skeleton from '@/components/ui/Skeleton.jsx'
 
 function IconoFoto() {
   return (
@@ -72,16 +73,15 @@ export default function Portfolio() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center gap-3">
-        <Link to="/trabajador/perfil" className="font-bold text-link">
-          ←
-        </Link>
-        <h1 className="text-2xl font-extrabold">Mi portfolio</h1>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        titulo="Mi portfolio"
+        descripcion="Mostrá fotos de tus trabajos para generar más confianza."
+        volver="/trabajador/perfil"
+      />
 
-      <Card className="space-y-4">
-        <h2 className="font-bold">Agregar fotos</h2>
+      <Card className="space-y-4" padding="lg">
+        <h2 className="font-extrabold text-ink">Agregar fotos</h2>
         <FileDrop max={5} onChange={setSeleccion} />
         <Input
           label="Descripción (opcional)"
@@ -95,21 +95,22 @@ export default function Portfolio() {
       </Card>
 
       {cargando ? (
-        <div className="flex justify-center py-10 text-primary">
-          <Spinner className="h-8 w-8" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="aspect-square" />
+          ))}
         </div>
       ) : fotos.length === 0 ? (
-        <Card className="text-center">
-          <p className="font-semibold text-ink">Tu portfolio está vacío</p>
-          <p className="mt-1 text-sm text-muted">
-            Subí fotos de trabajos para mostrar tu experiencia.
-          </p>
-        </Card>
+        <EmptyState
+          icono={<IconoFoto />}
+          titulo="Tu portfolio está vacío"
+          descripcion="Subí fotos de trabajos para mostrar tu experiencia y destacar tu perfil."
+        />
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
           {fotos.map((foto) => (
             <Card key={foto.id} className="flex flex-col gap-3 p-3">
-              <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-primary-soft text-primary">
+              <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-accent-soft text-accent-dark">
                 {foto.url ? (
                   <img src={foto.url} alt={foto.descripcion || foto.nombre} className="h-full w-full object-cover" />
                 ) : (
