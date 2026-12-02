@@ -7,9 +7,20 @@ import { mensajeError } from '@/lib/errores.js'
 import Badge from '@/components/ui/Badge.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Card from '@/components/ui/Card.jsx'
+import EmptyState from '@/components/ui/EmptyState.jsx'
+import InlineAlert from '@/components/ui/InlineAlert.jsx'
 import Input from '@/components/ui/Input.jsx'
+import PageHeader from '@/components/ui/PageHeader.jsx'
 import Select from '@/components/ui/Select.jsx'
-import Spinner from '@/components/ui/Spinner.jsx'
+import { SkeletonCard } from '@/components/ui/Skeleton.jsx'
+
+function IconoActividad() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6" aria-hidden="true">
+      <path d="M8 4h8v3H8zM6 6h2v3h8V6h2v14H6zM9 12h6M9 16h6" />
+    </svg>
+  )
+}
 
 const ENTIDADES = {
   perfiles: 'Cuenta',
@@ -131,17 +142,17 @@ export default function Actividad() {
   }
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-extrabold lg:text-3xl">Actividad</h1>
-        <p className="mt-1 text-muted">
-          {esSuper
+    <div className="space-y-6">
+      <PageHeader
+        titulo="Actividad"
+        descripcion={
+          esSuper
             ? 'Registro de acciones de todos los usuarios, incluidos los administradores.'
-            : 'Registro de acciones de clientes y trabajadores.'}
-        </p>
-      </div>
+            : 'Registro de acciones de clientes y trabajadores.'
+        }
+      />
 
-      <Card className="space-y-3">
+      <Card className="space-y-3" padding="lg">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Select
             label="Usuario"
@@ -193,17 +204,24 @@ export default function Actividad() {
         )}
       </Card>
 
-      {error && <p className="text-sm font-semibold text-danger">{error}</p>}
+      {error && (
+        <InlineAlert tono="error" titulo="No pudimos cargar la actividad">
+          {error}
+        </InlineAlert>
+      )}
 
       {cargando ? (
-        <div className="flex justify-center py-12 text-primary">
-          <Spinner className="h-8 w-8" />
+        <div className="space-y-3">
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
         </div>
       ) : eventos.length === 0 ? (
-        <Card className="py-10 text-center">
-          <p className="font-semibold text-ink">No hay actividad para mostrar</p>
-          <p className="mt-1 text-sm text-muted">Probá con otros filtros.</p>
-        </Card>
+        <EmptyState
+          icono={<IconoActividad />}
+          titulo="No hay actividad para mostrar"
+          descripcion="Probá ampliando el rango de fechas o limpiando los filtros."
+        />
       ) : (
         <>
           <Card className="divide-y divide-line p-0">

@@ -8,9 +8,20 @@ import Badge from '@/components/ui/Badge.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Card from '@/components/ui/Card.jsx'
 import ConfirmarAccion from '@/components/ui/ConfirmarAccion.jsx'
+import EmptyState from '@/components/ui/EmptyState.jsx'
 import Input from '@/components/ui/Input.jsx'
+import PageHeader from '@/components/ui/PageHeader.jsx'
 import Select from '@/components/ui/Select.jsx'
+import { SkeletonCard } from '@/components/ui/Skeleton.jsx'
 import Spinner from '@/components/ui/Spinner.jsx'
+
+function IconoUsuarios() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6" aria-hidden="true">
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  )
+}
 
 const ROL = { cliente: 'Cliente', trabajador: 'Trabajador', admin: 'Administrador' }
 
@@ -235,23 +246,25 @@ export default function Usuarios() {
 
   if (cargando) {
     return (
-      <div className="flex justify-center py-16 text-primary">
-        <Spinner className="h-8 w-8" />
+      <div className="space-y-6">
+        <PageHeader titulo="Usuarios" descripcion="Gestioná cuentas, sanciones y roles." />
+        <div className="space-y-3">
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-extrabold lg:text-3xl">Usuarios</h1>
-        <p className="mt-1 text-muted">Gestioná cuentas, sanciones y roles.</p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader titulo="Usuarios" descripcion="Gestioná cuentas, sanciones y roles." />
 
       {esDueño && (
-        <Card className="space-y-4">
+        <Card className="space-y-4" padding="lg">
           <div>
-            <h2 className="font-bold">Crear administrador</h2>
+            <h2 className="font-extrabold text-ink">Crear administrador</h2>
             <p className="mt-1 text-sm text-muted">
               Generás un link de un solo uso y lo compartís con la persona invitada. Ella crea su
               cuenta con su propia contraseña y entra directo al panel.
@@ -292,8 +305,8 @@ export default function Usuarios() {
           </form>
 
           {ultimaInvitacion && (
-            <div className="rounded-xl border border-primary/30 bg-primary-soft p-4">
-              <p className="font-bold text-primary">Invitación para {ultimaInvitacion.email}</p>
+            <div className="rounded-xl border border-accent/25 bg-accent-soft p-4">
+              <p className="font-bold text-accent-dark">Invitación para {ultimaInvitacion.email}</p>
               <p className="mt-1 break-all text-sm text-ink">{linkDeInvitacion(ultimaInvitacion.token)}</p>
               <p className="mt-1 text-xs text-muted">
                 Vence el {new Date(ultimaInvitacion.expira_at).toLocaleDateString('es-AR')} y se
@@ -371,18 +384,27 @@ export default function Usuarios() {
 
       <Card className="space-y-3">
         <Input
+          aria-label="Buscar usuarios por nombre o email"
           placeholder="Buscar por nombre o email…"
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
         />
         <div className="grid gap-3 sm:grid-cols-2">
-          <Select value={filtroRol} onChange={(e) => setFiltroRol(e.target.value)}>
+          <Select
+            aria-label="Filtrar por rol"
+            value={filtroRol}
+            onChange={(e) => setFiltroRol(e.target.value)}
+          >
             <option value="todos">Todos los roles</option>
             <option value="cliente">Cliente</option>
             <option value="trabajador">Trabajador</option>
             {esDueño && <option value="admin">Administrador</option>}
           </Select>
-          <Select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)}>
+          <Select
+            aria-label="Filtrar por estado"
+            value={filtroEstado}
+            onChange={(e) => setFiltroEstado(e.target.value)}
+          >
             <option value="todos">Todos los estados</option>
             <option value="activo">Activo</option>
             <option value="suspendido">Suspendido</option>
@@ -393,9 +415,11 @@ export default function Usuarios() {
       </Card>
 
       {filtrados.length === 0 ? (
-        <Card className="py-10 text-center">
-          <p className="font-semibold text-ink">No hay usuarios que coincidan</p>
-        </Card>
+        <EmptyState
+          icono={<IconoUsuarios />}
+          titulo="No hay usuarios que coincidan"
+          descripcion="Probá con otro nombre, rol o estado."
+        />
       ) : (
         <div className="space-y-3">
           {filtrados.map((u) => {

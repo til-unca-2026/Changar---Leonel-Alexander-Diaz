@@ -6,8 +6,19 @@ import * as perfilRepo from '@/lib/data/perfilTrabajador.repo.js'
 import { calcularCompletitud } from '@/lib/perfil.js'
 import Button from '@/components/ui/Button.jsx'
 import Card from '@/components/ui/Card.jsx'
-import Spinner from '@/components/ui/Spinner.jsx'
+import EmptyState from '@/components/ui/EmptyState.jsx'
+import PageHeader from '@/components/ui/PageHeader.jsx'
+import { SkeletonCard } from '@/components/ui/Skeleton.jsx'
 import TarjetaOferta from './TarjetaOferta.jsx'
+
+function IconoBuscar() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m21 21-4.3-4.3" />
+    </svg>
+  )
+}
 
 export default function Explorar() {
   const { usuario } = useAuth()
@@ -40,23 +51,21 @@ export default function Explorar() {
   }, [solicitudes, oficios, verTodas, sinOficios])
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-extrabold lg:text-3xl">Explorar solicitudes</h1>
-        <p className="mt-1 text-muted">Encontrá trabajos que coincidan con tus oficios.</p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        titulo="Explorar solicitudes"
+        descripcion="Encontrá trabajos que coincidan con tus oficios y postulate con una propuesta."
+      />
 
       {completitud && !completitud.completo && (
-        <Card className="border-amber-200 bg-amber-50">
+        <Card className="border-warning/25 bg-amber-50/60">
           <p className="font-bold text-warning">Tu perfil está incompleto</p>
           <p className="mt-1 text-sm text-muted">
             Para postularte necesitás descripción, ubicación y al menos un oficio.
           </p>
-          <Link to="/trabajador/perfil" className="mt-3 block sm:inline-block">
-            <Button variante="outline" className="w-full sm:w-auto">
-              Completar perfil
-            </Button>
-          </Link>
+          <Button as={Link} to="/trabajador/perfil" variante="outline" className="mt-3 w-full sm:w-auto">
+            Completar perfil
+          </Button>
         </Card>
       )}
 
@@ -66,7 +75,7 @@ export default function Explorar() {
           type="button"
           onClick={() => setVerTodas(false)}
           className={`rounded-full px-4 py-2 text-sm font-bold transition ${
-            !verTodas ? 'bg-primary text-white' : 'border border-line bg-surface text-muted'
+            !verTodas ? 'bg-accent text-white' : 'border border-line bg-surface text-muted hover:text-ink'
           }`}
         >
           Mis oficios
@@ -75,7 +84,7 @@ export default function Explorar() {
           type="button"
           onClick={() => setVerTodas(true)}
           className={`rounded-full px-4 py-2 text-sm font-bold transition ${
-            verTodas ? 'bg-primary text-white' : 'border border-line bg-surface text-muted'
+            verTodas ? 'bg-accent text-white' : 'border border-line bg-surface text-muted hover:text-ink'
           }`}
         >
           Ver todas
@@ -83,24 +92,33 @@ export default function Explorar() {
       </div>
 
       {cargando ? (
-        <div className="flex justify-center py-12 text-primary">
-          <Spinner className="h-8 w-8" />
+        <div className="grid gap-3 xl:grid-cols-2">
+          <SkeletonCard />
+          <SkeletonCard />
         </div>
       ) : filtradas.length === 0 ? (
-        <Card className="py-10 text-center">
-          <p className="font-bold text-ink">
-            {sinOficios
+        <EmptyState
+          icono={<IconoBuscar />}
+          titulo={
+            sinOficios
               ? 'Todavía no elegiste oficios'
               : verTodas
                 ? 'No hay solicitudes abiertas'
-                : 'No hay solicitudes para tus oficios'}
-          </p>
-          <p className="mt-1 text-sm text-muted">
-            {sinOficios
+                : 'No hay solicitudes para tus oficios'
+          }
+          descripcion={
+            sinOficios
               ? 'Agregá tus oficios en tu perfil para ver trabajos.'
-              : 'Probá con "Ver todas" o volvé más tarde.'}
-          </p>
-        </Card>
+              : 'Probá con "Ver todas" o volvé más tarde.'
+          }
+          accion={
+            sinOficios ? (
+              <Button as={Link} to="/trabajador/perfil">
+                Completar perfil
+              </Button>
+            ) : null
+          }
+        />
       ) : (
         <div className="grid gap-3 xl:grid-cols-2">
           {filtradas.map((s) => (

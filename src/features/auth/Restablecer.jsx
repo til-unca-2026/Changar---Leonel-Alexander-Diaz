@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom'
 import { supabase } from '@/lib/supabase.js'
 import * as authRepo from '@/lib/data/auth.repo.js'
 import { mensajeError } from '@/lib/errores.js'
+import AuthLayout from '@/components/layout/AuthLayout.jsx'
 import Button from '@/components/ui/Button.jsx'
+import InlineAlert from '@/components/ui/InlineAlert.jsx'
 import Input from '@/components/ui/Input.jsx'
-import Logo from '@/components/ui/Logo.jsx'
 import Spinner from '@/components/ui/Spinner.jsx'
 
 function urlTieneError() {
@@ -26,6 +27,7 @@ export default function Restablecer() {
   const [form, setForm] = useState({ password: '', confirmar: '' })
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [verPassword, setVerPassword] = useState(false)
 
   useEffect(() => {
     if (urlTieneError()) {
@@ -42,7 +44,9 @@ export default function Restablecer() {
       setEstado('listo')
     }
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') marcarListo()
       if (session && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) marcarListo()
     })
@@ -93,71 +97,83 @@ export default function Restablecer() {
 
   if (estado === 'cargando') {
     return (
-      <div className="tema-admin flex min-h-screen items-center justify-center text-primary">
-        <Spinner className="h-8 w-8" />
-      </div>
+      <AuthLayout
+        titulo="Nueva contraseña"
+        descripcion="Estamos verificando el link de recuperación."
+      >
+        <div className="flex justify-center py-8 text-primary">
+          <Spinner className="h-8 w-8" />
+        </div>
+      </AuthLayout>
     )
   }
 
   if (estado === 'invalido') {
     return (
-      <div className="tema-admin mx-auto flex min-h-screen max-w-md flex-col px-6 pb-10 pt-16 lg:my-10 lg:min-h-0 lg:rounded-card lg:border lg:border-line lg:bg-surface lg:px-10 lg:py-10 lg:shadow-sm">
-        <Logo />
-        <h1 className="mt-10 text-2xl font-extrabold">Link no válido</h1>
-        <p className="mt-2 text-muted">
-          El link para restablecer la contraseña venció o ya fue usado. Podés pedir uno nuevo.
-        </p>
-        <Link
-          to="/recuperar"
-          className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-primary px-4 py-3 font-bold text-white hover:bg-primary-dark"
-        >
-          Pedir nuevo link
-        </Link>
-        <p className="mt-6 text-center text-sm text-muted">
-          <Link to="/login" className="font-bold text-primary hover:text-primary-dark">
+      <AuthLayout
+        titulo="Link no válido"
+        descripcion="El link para restablecer la contraseña venció o ya fue usado. Podés pedir uno nuevo."
+        pie={
+          <Link to="/login" className="font-bold text-link hover:text-primary-dark">
             Volver a iniciar sesión
           </Link>
-        </p>
-      </div>
+        }
+      >
+        <Button as={Link} to="/recuperar" tamano="lg" className="w-full">
+          Pedir nuevo link
+        </Button>
+      </AuthLayout>
     )
   }
 
   return (
-    <div className="tema-admin mx-auto flex min-h-screen max-w-md flex-col px-6 pb-10 pt-16 lg:my-10 lg:min-h-0 lg:rounded-card lg:border lg:border-line lg:bg-surface lg:px-10 lg:py-10 lg:shadow-sm">
-      <Logo />
-      <p className="mt-2 text-center text-sm text-muted">
-        Conectando trabajo de confianza en tu barrio
-      </p>
-
-      <h1 className="mt-10 text-2xl font-extrabold">Nueva contraseña</h1>
-      <p className="mt-1 text-muted">Elegí una contraseña nueva para tu cuenta.</p>
-
-      <form onSubmit={onSubmit} className="mt-6 space-y-4">
+    <AuthLayout
+      titulo="Nueva contraseña"
+      descripcion="Elegí una contraseña nueva para tu cuenta."
+      pie={
+        <Link to="/login" className="font-bold text-link hover:text-primary-dark">
+          Volver a iniciar sesión
+        </Link>
+      }
+    >
+      <form onSubmit={onSubmit} className="space-y-4">
         <Input
           label="Nueva contraseña"
           name="password"
-          type="password"
+          type={verPassword ? 'text' : 'password'}
           value={form.password}
           onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
           placeholder="Mínimo 6 caracteres"
           autoComplete="new-password"
+          required
+          accion={
+            <button
+              type="button"
+              onClick={() => setVerPassword((v) => !v)}
+              className="rounded-lg px-2 py-1 text-xs font-bold text-muted transition hover:bg-canvas hover:text-ink"
+              aria-label={verPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            >
+              {verPassword ? 'Ocultar' : 'Ver'}
+            </button>
+          }
         />
         <Input
           label="Repetir contraseña"
           name="confirmar"
-          type="password"
+          type={verPassword ? 'text' : 'password'}
           value={form.confirmar}
           onChange={(e) => setForm((f) => ({ ...f, confirmar: e.target.value }))}
           placeholder="Repetí tu contraseña"
           autoComplete="new-password"
+          required
         />
 
-        {error && <p className="text-sm font-semibold text-danger">{error}</p>}
+        {error && <InlineAlert tono="error">{error}</InlineAlert>}
 
-        <Button tipo="submit" className="w-full" disabled={enviando}>
+        <Button tipo="submit" tamano="lg" className="w-full" cargando={enviando}>
           {enviando ? 'Guardando…' : 'Guardar contraseña'}
         </Button>
       </form>
-    </div>
+    </AuthLayout>
   )
 }

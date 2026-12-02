@@ -5,9 +5,20 @@ import { fechaRelativa } from '@/lib/format.js'
 import Avatar from '@/components/ui/Avatar.jsx'
 import Badge from '@/components/ui/Badge.jsx'
 import Card from '@/components/ui/Card.jsx'
+import EmptyState from '@/components/ui/EmptyState.jsx'
 import Input from '@/components/ui/Input.jsx'
+import PageHeader from '@/components/ui/PageHeader.jsx'
 import Select from '@/components/ui/Select.jsx'
-import Spinner from '@/components/ui/Spinner.jsx'
+import { SkeletonCard } from '@/components/ui/Skeleton.jsx'
+
+function IconoBuscar() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m21 21-4.3-4.3" />
+    </svg>
+  )
+}
 
 const ROL = { cliente: 'Cliente', trabajador: 'Trabajador', admin: 'Administrador' }
 
@@ -39,19 +50,24 @@ export default function Explorar() {
   }, [usuarios, query, filtroRol])
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-extrabold lg:text-3xl">Explorar perfiles</h1>
-        <p className="mt-1 text-muted">Todos los usuarios de la plataforma.</p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        titulo="Explorar perfiles"
+        descripcion="Todos los usuarios de la plataforma, con su rol y estado."
+      />
 
-      <Card className="space-y-3">
+      <Card className="space-y-3" padding="lg">
         <Input
+          aria-label="Buscar perfiles por nombre o email"
           placeholder="Buscar por nombre o email…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <Select value={filtroRol} onChange={(e) => setFiltroRol(e.target.value)}>
+        <Select
+          aria-label="Filtrar por rol"
+          value={filtroRol}
+          onChange={(e) => setFiltroRol(e.target.value)}
+        >
           <option value="todos">Todos los roles</option>
           <option value="cliente">Clientes</option>
           <option value="trabajador">Trabajadores</option>
@@ -60,17 +76,21 @@ export default function Explorar() {
       </Card>
 
       {cargando ? (
-        <div className="flex justify-center py-12 text-primary">
-          <Spinner className="h-8 w-8" />
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
         </div>
       ) : filtrados.length === 0 ? (
-        <Card className="py-10 text-center">
-          <p className="font-semibold text-ink">No hay perfiles que coincidan</p>
-        </Card>
+        <EmptyState
+          icono={<IconoBuscar />}
+          titulo="No hay perfiles que coincidan"
+          descripcion="Probá con otro nombre o rol."
+        />
       ) : (
         <>
-          <p className="text-sm text-muted">
-            {filtrados.length} {filtrados.length === 1 ? 'perfil' : 'perfiles'}
+          <p className="text-sm font-semibold text-muted">
+            {filtrados.length} {filtrados.length === 1 ? 'perfil encontrado' : 'perfiles encontrados'}
           </p>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {filtrados.map((u) => (

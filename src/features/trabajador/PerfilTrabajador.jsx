@@ -12,8 +12,9 @@ import MapaUbicacion from '@/components/mapa/MapaUbicacion.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Card from '@/components/ui/Card.jsx'
 import Input from '@/components/ui/Input.jsx'
+import PageHeader from '@/components/ui/PageHeader.jsx'
+import { SkeletonCard } from '@/components/ui/Skeleton.jsx'
 import Textarea from '@/components/ui/Textarea.jsx'
-import Spinner from '@/components/ui/Spinner.jsx'
 import OficioPicker from '@/features/oficios/OficioPicker.jsx'
 import AvatarUploader from './AvatarUploader.jsx'
 
@@ -23,14 +24,14 @@ function Completitud({ perfil }) {
     <Card>
       <div className="flex items-center justify-between">
         <h2 className="font-bold">Completá tu perfil</h2>
-        <span className={`text-sm font-bold ${completo ? 'text-success' : 'text-primary'}`}>
+        <span className={`text-sm font-bold ${completo ? 'text-success' : 'text-accent-dark'}`}>
           {porcentaje}%
         </span>
       </div>
 
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-canvas">
         <div
-          className={`h-full rounded-full transition-all ${completo ? 'bg-success' : 'bg-primary'}`}
+          className={`h-full rounded-full transition-all ${completo ? 'bg-success' : 'bg-accent'}`}
           style={{ width: `${porcentaje}%` }}
         />
       </div>
@@ -205,24 +206,27 @@ export default function PerfilTrabajador({ modo = 'edicion', onGuardado }) {
 
   if (cargando) {
     return (
-      <div className="flex justify-center py-16 text-primary">
-        <Spinner className="h-8 w-8" />
+      <div className="space-y-6">
+        <PageHeader
+          titulo={modo === 'onboarding' ? 'Armemos tu perfil' : 'Mi perfil profesional'}
+          descripcion="Cuanto más completo, más chances de conseguir trabajos."
+        />
+        <SkeletonCard />
+        <SkeletonCard />
       </div>
     )
   }
 
   return (
-    <div className="space-y-5">
-      {modo === 'onboarding' ? (
-        <div>
-          <h1 className="text-2xl font-extrabold">Armemos tu perfil</h1>
-          <p className="mt-1 text-muted">
-            Cuanto más completo, más chances de conseguir trabajos.
-          </p>
-        </div>
-      ) : (
-        <h1 className="text-2xl font-extrabold">Mi perfil profesional</h1>
-      )}
+    <div className="space-y-6">
+      <PageHeader
+        titulo={modo === 'onboarding' ? 'Armemos tu perfil' : 'Mi perfil profesional'}
+        descripcion={
+          modo === 'onboarding'
+            ? 'Cuanto más completo, más chances de conseguir trabajos.'
+            : 'Actualizá tus oficios, experiencia y zona de trabajo.'
+        }
+      />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
         <div className="order-2 space-y-5 lg:order-1">

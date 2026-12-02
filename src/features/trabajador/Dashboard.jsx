@@ -7,23 +7,58 @@ import * as contratacionesRepo from '@/lib/data/contrataciones.repo.js'
 import { calcularCompletitud } from '@/lib/perfil.js'
 import Button from '@/components/ui/Button.jsx'
 import Card from '@/components/ui/Card.jsx'
-import Spinner from '@/components/ui/Spinner.jsx'
+import EmptyState from '@/components/ui/EmptyState.jsx'
+import PageHeader from '@/components/ui/PageHeader.jsx'
+import ProgressBar from '@/components/ui/ProgressBar.jsx'
+import SectionHeader from '@/components/ui/SectionHeader.jsx'
+import { SkeletonCard } from '@/components/ui/Skeleton.jsx'
+import StatCard from '@/components/ui/StatCard.jsx'
 import TarjetaPropuesta from './TarjetaPropuesta.jsx'
 import TarjetaContratacion from '../contrataciones/TarjetaContratacion.jsx'
 import SolicitudesPersonales from './SolicitudesPersonales.jsx'
 
 const ACTIVOS = ['en_curso', 'pendiente_confirmacion', 'reportado']
 
+function IconoBuscar() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m21 21-4.3-4.3" />
+    </svg>
+  )
+}
+
+function IconoPropuesta() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+      <path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" />
+    </svg>
+  )
+}
+
+function IconoPerfil() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+      <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0" />
+    </svg>
+  )
+}
+
 export default function Dashboard() {
   const { usuario } = useAuth()
   const [perfil, setPerfil] = useState(null)
   const [propuestas, setPropuestas] = useState([])
   const [contrataciones, setContrataciones] = useState([])
+  const [cargandoPerfil, setCargandoPerfil] = useState(true)
   const [cargandoPropuestas, setCargandoPropuestas] = useState(true)
 
   useEffect(() => {
     let activo = true
-    perfilRepo.obtener(usuario.id).then((p) => activo && setPerfil(p))
+    perfilRepo
+      .obtener(usuario.id)
+      .then((p) => activo && setPerfil(p))
+      .catch(() => activo && setPerfil(null))
+      .finally(() => activo && setCargandoPerfil(false))
     propuestasRepo
       .listarPorTrabajador(usuario.id)
       .then((data) => activo && setPropuestas(data))
@@ -58,63 +93,122 @@ export default function Dashboard() {
     [propuestas],
   )
 
+  const cargandoResumen = cargandoPropuestas || cargandoPerfil
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold lg:text-3xl">Hola, {usuario.nombre} 👋</h1>
-        <p className="mt-1 text-muted">Este es tu panel de trabajador.</p>
+      <PageHeader
+        titulo={`Hola, ${usuario.nombre} 👋`}
+        descripcion="Tu perfil, tus propuestas y los trabajos que tenés en marcha."
+        accion={
+          <Button
+            as={Link}
+            to="/trabajador/explorar"
+            icono={<IconoBuscar />}
+            className="w-full sm:w-auto"
+          >
+            Explorar solicitudes
+          </Button>
+        }
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          etiqueta="Propuestas enviadas"
+          valor={propuestas.length}
+          detalle="Postulaciones a solicitudes"
+          cargando={cargandoResumen}
+          icono={<IconoPropuesta />}
+        />
+        <StatCard
+          etiqueta="Pendientes"
+          valor={pendientes.length}
+          detalle="Esperando respuesta del cliente"
+          cargando={cargandoResumen}
+          icono={<IconoPropuesta />}
+        />
+        <StatCard
+          etiqueta="Contrataciones activas"
+          valor={activas.length}
+          detalle="Trabajos en curso o por confirmar"
+          icono={<IconoPerfil />}
+        />
+        <StatCard
+          etiqueta="Perfil completo"
+          valor={completitud ? `${completitud.porcentaje}%` : '—'}
+          detalle={completitud?.completo ? 'Listo para postular' : 'Completalo para destacar'}
+          cargando={cargandoPerfil}
+          icono={<IconoPerfil />}
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <SolicitudesPersonales />
-
           {completitud && (
-            <Card>
-              <div className="flex items-center justify-between">
-                <h2 className="font-bold">Estado de tu perfil</h2>
-                <span
-                  className={`text-sm font-bold ${completitud.completo ? 'text-success' : 'text-primary'}`}
+            <Card className={completitud.completo ? 'border-success/20 bg-green-50/40' : ''}>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="font-extrabold text-ink">
+                    {completitud.completo
+                      ? 'Tu perfil está listo para trabajar'
+                      : 'Completá tu perfil para conseguir más trabajos'}
+                  </h2>
+                  <p className="mt-1 text-sm text-muted">
+                    {completitud.completo
+                      ? 'Los clientes ven tus oficios, experiencia y portfolio.'
+                      : 'Un perfil completo genera más confianza y mejores propuestas.'}
+                  </p>
+                </div>
+                <Link
+                  to="/trabajador/perfil"
+                  className="text-sm font-bold text-link hover:text-primary-dark"
                 >
-                  {completitud.porcentaje}%
-                </span>
-              </div>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-canvas">
-                <div
-                  className={`h-full rounded-full ${completitud.completo ? 'bg-success' : 'bg-primary'}`}
-                  style={{ width: `${completitud.porcentaje}%` }}
-                />
+                  {completitud.completo ? 'Editar perfil' : 'Completar perfil'}
+                </Link>
               </div>
 
-              {completitud.completo ? (
-                <p className="mt-3 text-sm text-muted">
-                  ¡Listo! Tu perfil está completo y podés postular a trabajos.
-                </p>
-              ) : (
+              <ProgressBar
+                valor={completitud.porcentaje}
+                tono={completitud.completo ? 'success' : 'accent'}
+                etiqueta="Completitud"
+                className="mt-4"
+              />
+
+              {!completitud.completo && (
                 <>
-                  <ul className="mt-3 space-y-1 text-sm text-muted">
+                  <ul className="mt-4 space-y-1.5 text-sm text-muted">
                     {completitud.items
                       .filter((i) => !i.ok)
+                      .slice(0, 3)
                       .map((i) => (
-                        <li key={i.clave}>• Te falta: {i.texto}</li>
+                        <li key={i.clave} className="flex items-start gap-2">
+                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+                          Te falta: {i.texto}
+                        </li>
                       ))}
                   </ul>
-                  <Link to="/trabajador/perfil" className="mt-4 block sm:inline-block">
-                    <Button className="w-full sm:w-auto">Completar perfil</Button>
-                  </Link>
+                  <Button as={Link} to="/trabajador/perfil" className="mt-4 w-full sm:w-auto">
+                    Completar mi perfil
+                  </Button>
                 </>
               )}
             </Card>
           )}
 
+          <SolicitudesPersonales />
+
           {activas.length > 0 && (
             <section>
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-lg font-bold">Contrataciones en curso</h2>
-                <Link to="/trabajador/contrataciones" className="text-sm font-bold text-link">
-                  Ver todas
-                </Link>
-              </div>
+              <SectionHeader
+                titulo="Contrataciones en curso"
+                descripcion="Trabajos acordados que necesitan seguimiento."
+                accion={
+                  <Link to="/trabajador/contrataciones" className="text-sm font-bold text-link hover:text-primary-dark">
+                    Ver todas
+                  </Link>
+                }
+                className="mb-3"
+              />
               <div className="space-y-3">
                 {activas.map((c) => (
                   <TarjetaContratacion key={c.id} contratacion={c} base="/trabajador" />
@@ -124,29 +218,35 @@ export default function Dashboard() {
           )}
 
           <section>
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-lg font-bold">Mis propuestas</h2>
-              {propuestas.length > 0 && (
-                <Link to="/trabajador/propuestas" className="text-sm font-bold text-link">
-                  Ver todas
-                </Link>
-              )}
-            </div>
+            <SectionHeader
+              titulo="Tus propuestas"
+              descripcion="Seguimiento de las postulaciones que enviaste."
+              accion={
+                propuestas.length > 0 ? (
+                  <Link to="/trabajador/propuestas" className="text-sm font-bold text-link hover:text-primary-dark">
+                    Ver todas
+                  </Link>
+                ) : null
+              }
+              className="mb-3"
+            />
 
             {cargandoPropuestas ? (
-              <div className="flex justify-center py-8 text-primary">
-                <Spinner className="h-7 w-7" />
+              <div className="space-y-3">
+                <SkeletonCard />
+                <SkeletonCard />
               </div>
             ) : propuestas.length === 0 ? (
-              <Card className="text-center">
-                <p className="font-semibold text-ink">Todavía no enviaste propuestas</p>
-                <p className="mt-1 text-sm text-muted">
-                  Explorá las solicitudes abiertas y postulate a la que más te sirva.
-                </p>
-                <Link to="/trabajador/explorar" className="mt-4 block sm:inline-block">
-                  <Button className="w-full sm:w-auto">Explorar solicitudes</Button>
-                </Link>
-              </Card>
+              <EmptyState
+                icono={<IconoPropuesta />}
+                titulo="Todavía no enviaste propuestas"
+                descripcion="Explorá las solicitudes abiertas y postulate a la que mejor se adapte a tus oficios."
+                accion={
+                  <Button as={Link} to="/trabajador/explorar" icono={<IconoBuscar />}>
+                    Explorar solicitudes
+                  </Button>
+                }
+              />
             ) : (
               <div className="space-y-4">
                 {pendientes.length > 0 && (
@@ -174,24 +274,41 @@ export default function Dashboard() {
           </section>
         </div>
 
-        <aside className="space-y-6">
-          <Card className="bg-primary-soft">
-            <p className="font-bold text-ink">¿Buscás más trabajo?</p>
+        <aside className="space-y-4">
+          <Card className="border-accent/15 bg-accent-soft">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-accent-dark shadow-sm">
+              <IconoBuscar />
+            </span>
+            <h2 className="mt-3 font-extrabold text-ink">¿Buscás más trabajo?</h2>
             <p className="mt-1 text-sm text-muted">
-              Hay solicitudes abiertas esperando propuestas.
+              Hay solicitudes abiertas esperando propuestas de profesionales como vos.
             </p>
-            <Link to="/trabajador/explorar" className="mt-4 block">
-              <Button className="w-full">Explorar solicitudes</Button>
-            </Link>
+            <Button as={Link} to="/trabajador/explorar" variante="accent" className="mt-4 w-full">
+              Explorar solicitudes
+            </Button>
           </Card>
 
           <Link to="/trabajador/portfolio" className="block">
-            <Card className="flex items-center justify-between">
+            <Card interactive className="flex items-center justify-between gap-3">
               <span>
                 <span className="block font-bold text-ink">Mi portfolio</span>
                 <span className="block text-sm text-muted">Mostrá fotos de tus trabajos.</span>
               </span>
-              <span className="font-bold text-primary">→</span>
+              <span className="font-bold text-accent-dark" aria-hidden="true">
+                →
+              </span>
+            </Card>
+          </Link>
+
+          <Link to="/trabajador/perfil" className="block">
+            <Card interactive className="flex items-center justify-between gap-3">
+              <span>
+                <span className="block font-bold text-ink">Mi perfil profesional</span>
+                <span className="block text-sm text-muted">Oficios, experiencia y zona.</span>
+              </span>
+              <span className="font-bold text-accent-dark" aria-hidden="true">
+                →
+              </span>
             </Card>
           </Link>
         </aside>

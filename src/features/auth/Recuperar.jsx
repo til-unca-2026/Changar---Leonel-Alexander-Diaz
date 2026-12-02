@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import * as authRepo from '@/lib/data/auth.repo.js'
 import { mensajeError } from '@/lib/errores.js'
+import AuthLayout from '@/components/layout/AuthLayout.jsx'
 import Button from '@/components/ui/Button.jsx'
+import InlineAlert from '@/components/ui/InlineAlert.jsx'
 import Input from '@/components/ui/Input.jsx'
-import Logo from '@/components/ui/Logo.jsx'
 
 const COOLDOWN_SEG = 60
 
@@ -46,18 +47,18 @@ export default function Recuperar() {
   }
 
   return (
-    <div className="tema-admin mx-auto flex min-h-screen max-w-md flex-col px-6 pb-10 pt-16 lg:my-10 lg:min-h-0 lg:rounded-card lg:border lg:border-line lg:bg-surface lg:px-10 lg:py-10 lg:shadow-sm">
-      <Logo />
-      <p className="mt-2 text-center text-sm text-muted">
-        Conectando trabajo de confianza en tu barrio
-      </p>
-
-      <h1 className="mt-10 text-2xl font-extrabold">Recuperá tu contraseña</h1>
-      <p className="mt-1 text-muted">
-        Te vamos a enviar un link para que puedas crear una contraseña nueva.
-      </p>
-
-      <form onSubmit={onSubmit} className="mt-6 space-y-4">
+    <AuthLayout
+      titulo="Recuperá tu contraseña"
+      descripcion="Te vamos a enviar un link para que puedas crear una contraseña nueva."
+      pie={
+        <>
+          <Link to="/login" className="font-bold text-link hover:text-primary-dark">
+            Volver a iniciar sesión
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={onSubmit} className="space-y-4">
         <Input
           label="Email"
           name="email"
@@ -66,18 +67,25 @@ export default function Recuperar() {
           onChange={(e) => setEmail(e.target.value)}
           placeholder="valeria@email.com"
           autoComplete="email"
+          required
         />
 
-        {error && <p className="text-sm font-semibold text-danger">{error}</p>}
+        {error && <InlineAlert tono="error">{error}</InlineAlert>}
 
         {enviado && (
-          <p className="rounded-xl bg-primary/5 px-4 py-3 text-sm text-ink">
+          <InlineAlert tono="exito" titulo="Revisá tu correo">
             Si existe una cuenta con ese email, te enviamos un link para restablecer la contraseña.
             Revisá también la carpeta de spam.
-          </p>
+          </InlineAlert>
         )}
 
-        <Button tipo="submit" className="w-full" disabled={enviando || cooldown > 0}>
+        <Button
+          tipo="submit"
+          tamano="lg"
+          className="w-full"
+          cargando={enviando}
+          disabled={cooldown > 0}
+        >
           {enviando
             ? 'Enviando…'
             : cooldown > 0
@@ -87,12 +95,6 @@ export default function Recuperar() {
                 : 'Enviar link'}
         </Button>
       </form>
-
-      <p className="mt-6 text-center text-sm text-muted">
-        <Link to="/login" className="font-bold text-primary hover:text-primary-dark">
-          Volver a iniciar sesión
-        </Link>
-      </p>
-    </div>
+    </AuthLayout>
   )
 }

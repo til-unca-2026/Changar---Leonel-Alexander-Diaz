@@ -11,9 +11,11 @@ import AvatarUploader from '@/features/trabajador/AvatarUploader.jsx'
 import MapaUbicacion from '@/components/mapa/MapaUbicacion.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Card from '@/components/ui/Card.jsx'
+import InlineAlert from '@/components/ui/InlineAlert.jsx'
 import Input from '@/components/ui/Input.jsx'
+import PageHeader from '@/components/ui/PageHeader.jsx'
+import { SkeletonCard } from '@/components/ui/Skeleton.jsx'
 import Textarea from '@/components/ui/Textarea.jsx'
-import Spinner from '@/components/ui/Spinner.jsx'
 
 const ETIQUETA_ROL = {
   cliente: 'Cliente',
@@ -127,27 +129,32 @@ export default function Perfil() {
 
   if (cargando) {
     return (
-      <div className="flex justify-center py-16 text-primary">
-        <Spinner className="h-8 w-8" />
+      <div className="mx-auto max-w-2xl space-y-6">
+        <PageHeader
+          titulo="Mi cuenta"
+          descripcion={`${usuario?.nombre ?? ''} ${usuario?.apellido ?? ''} · ${ETIQUETA_ROL[usuario?.rol] ?? ''}`}
+        />
+        <SkeletonCard />
+        <SkeletonCard />
       </div>
     )
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
-      <div>
-        <h1 className="text-2xl font-extrabold lg:text-3xl">Mi cuenta</h1>
-        <p className="mt-1 text-muted">
-          {usuario?.nombre} {usuario?.apellido} · {ETIQUETA_ROL[usuario?.rol]}
-          {usuario?.esSuperadmin && (
-            <span className="ml-2 inline-block rounded-full bg-green-50 px-2 py-0.5 text-xs font-bold text-success">
+    <div className="mx-auto max-w-2xl space-y-6">
+      <PageHeader
+        titulo="Mi cuenta"
+        descripcion={`${usuario?.nombre ?? ''} ${usuario?.apellido ?? ''} · ${ETIQUETA_ROL[usuario?.rol] ?? ''}`}
+        accion={
+          usuario?.esSuperadmin ? (
+            <span className="inline-flex rounded-full bg-green-50 px-2.5 py-1 text-xs font-bold text-success">
               Dueño
             </span>
-          )}
-        </p>
-      </div>
+          ) : null
+        }
+      />
 
-      <Card className="space-y-4">
+      <Card className="space-y-4" padding="lg">
         <h2 className="font-bold">Datos personales</h2>
         <AvatarUploader usuario={{ ...usuario, nombre, apellido }} onChange={setAvatarFile} />
         <div className="grid gap-4 sm:grid-cols-2">
@@ -201,19 +208,18 @@ export default function Perfil() {
       )}
 
       {usuario?.rol === 'trabajador' && (
-        <Link
-          to="/trabajador/perfil"
-          className="flex items-center justify-between rounded-card border border-line bg-surface p-5 shadow-sm"
-        >
-          <span>
-            <span className="block font-bold text-ink">Editar perfil profesional</span>
-            <span className="block text-sm text-muted">Oficios, experiencia y portfolio.</span>
-          </span>
-          <span className="font-bold text-primary">→</span>
+        <Link to="/trabajador/perfil" className="block">
+          <Card interactive className="flex items-center justify-between gap-3">
+            <span>
+              <span className="block font-bold text-ink">Editar perfil profesional</span>
+              <span className="block text-sm text-muted">Oficios, experiencia y portfolio.</span>
+            </span>
+            <span className="font-bold text-accent-dark" aria-hidden="true">→</span>
+          </Card>
         </Link>
       )}
 
-      {error && <p className="text-sm font-semibold text-danger">{error}</p>}
+      {error && <InlineAlert tono="error">{error}</InlineAlert>}
 
       <div className="flex flex-col gap-3 sm:flex-row">
         <Button className="w-full sm:flex-1" onClick={guardar} disabled={guardando}>

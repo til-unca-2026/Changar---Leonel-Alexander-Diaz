@@ -8,7 +8,18 @@ import Badge from '@/components/ui/Badge.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Card from '@/components/ui/Card.jsx'
 import ConfirmarAccion from '@/components/ui/ConfirmarAccion.jsx'
-import Spinner from '@/components/ui/Spinner.jsx'
+import EmptyState from '@/components/ui/EmptyState.jsx'
+import PageHeader from '@/components/ui/PageHeader.jsx'
+import { SkeletonCard } from '@/components/ui/Skeleton.jsx'
+import Tabs from '@/components/ui/Tabs.jsx'
+
+function IconoReporte() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6" aria-hidden="true">
+      <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7" />
+    </svg>
+  )
+}
 
 const REPORTE_DIALOGOS = {
   descartar: {
@@ -168,42 +179,44 @@ export default function Reportes() {
 
   if (cargando) {
     return (
-      <div className="flex justify-center py-16 text-primary">
-        <Spinner className="h-8 w-8" />
+      <div className="space-y-6">
+        <PageHeader
+          titulo="Reportes"
+          descripcion="Denuncias de perfiles y contratos reportados."
+        />
+        <div className="space-y-3">
+          <SkeletonCard />
+          <SkeletonCard />
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-extrabold lg:text-3xl">Reportes</h1>
-        <p className="mt-1 text-muted">Denuncias de perfiles y contratos reportados.</p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        titulo="Reportes"
+        descripcion="Denuncias de perfiles y contratos reportados."
+      />
 
-      <div className="flex gap-1 rounded-xl border border-line bg-surface p-1 sm:w-fit">
-        <button
-          type="button"
-          onClick={() => setTab('perfiles')}
-          className={`rounded-lg px-4 py-2 text-sm font-bold transition ${tab === 'perfiles' ? 'bg-primary text-white' : 'text-muted hover:text-ink'}`}
-        >
-          Perfiles ({reportes.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('contratos')}
-          className={`rounded-lg px-4 py-2 text-sm font-bold transition ${tab === 'contratos' ? 'bg-primary text-white' : 'text-muted hover:text-ink'}`}
-        >
-          Contratos ({contratos.length})
-        </button>
-      </div>
+      <Tabs
+        items={[
+          { id: 'perfiles', etiqueta: 'Perfiles', contador: reportes.length },
+          { id: 'contratos', etiqueta: 'Contratos', contador: contratos.length },
+        ]}
+        valor={tab}
+        onChange={setTab}
+        ariaLabel="Tipo de reporte"
+      />
 
       {tab === 'perfiles' && (
         <>
           {reportes.length === 0 ? (
-            <Card className="py-10 text-center">
-              <p className="font-semibold text-ink">No hay reportes de perfiles</p>
-            </Card>
+            <EmptyState
+              icono={<IconoReporte />}
+              titulo="No hay reportes de perfiles"
+              descripcion="Cuando alguien denuncie un perfil, el caso va a aparecer acá."
+            />
           ) : (
             <div className="space-y-3">
               {reportes.map((r) => (
@@ -253,13 +266,15 @@ export default function Reportes() {
       {tab === 'contratos' && (
         <>
           {contratos.length === 0 ? (
-            <Card className="py-10 text-center">
-              <p className="font-semibold text-ink">No hay contratos reportados</p>
-            </Card>
+            <EmptyState
+              icono={<IconoReporte />}
+              titulo="No hay contratos reportados"
+              descripcion="Los conflictos de contrataciones con evidencia van a aparecer acá."
+            />
           ) : (
             <div className="space-y-3">
               {contratos.map((c) => (
-                <Card key={c.contratacionId} className={c.resuelto ? '' : 'border-amber-200'}>
+                <Card key={c.contratacionId} className={c.resuelto ? '' : 'border-warning/30'}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="font-bold text-ink">

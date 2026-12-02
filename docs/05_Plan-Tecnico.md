@@ -1,6 +1,6 @@
 # Plan Técnico
 
-Documento de planificación. Consolida el modelo de datos, la seguridad, las reglas de
+Documento técnico de referencia. Consolida el modelo de datos, la seguridad, las reglas de
 negocio y la arquitectura del frontend de ChangAr, tomando como base
 `01_Introduccion.md`, `02_Objetivos.md`, `03_Alcance.md` y `04_Metodologia.md`.
 
@@ -20,8 +20,8 @@ sin tiendas de apps. Acceso por URL, diseño responsive mobile-first.
 | 3 | Estilos con **Tailwind CSS** | Proyecto frontend |
 | 4 | Se agregan la tabla `reportes` y el campo `perfiles.avatar_path` (pedidos por la doc pero sin modelo) | Migración |
 | 5 | Para enviar propuestas el perfil debe estar completo (al menos 1 oficio + descripción + ubicación). **Sin antigüedad mínima**: los trabajadores nuevos pueden postular | RPC `enviar_propuesta` |
-| 6 | Ubicación: **solo texto libre**, sin mapas ni GPS | Formularios |
-| 7 | Notificaciones solo dentro de la app (sin push ni email), generadas por triggers | Tabla `notificaciones` |
+| 6 | Ubicación: **texto libre** de la zona, más **coordenadas aproximadas** y radio de cobertura (decisión 19). Sin GPS preciso ni dirección postal | Formularios + mapa |
+| 7 | Las notificaciones de la app viven **solo dentro de la app** (sin push ni email), generadas por triggers. El único correo transaccional es la **recuperación de contraseña** (decisión 22) | Tabla `notificaciones` |
 | 8 | El teléfono vive en `perfil_contacto` y **solo lo ve la contraparte con la que existe una contratación activa o completada** | Tabla `perfil_contacto` + RLS |
 | 9 | El **email no es visible** para otros usuarios; se protege con privilegios por columna | RLS / grants |
 | 10 | El bloqueo se hace **real**: `activo = false` + ban en Supabase Auth vía Edge Function | Edge Function + RPC |
@@ -33,6 +33,10 @@ sin tiendas de apps. Acceso por URL, diseño responsive mobile-first.
 | 16 | La solicitud se **previsualiza y se puede editar entero** antes de confirmar la publicación. Una vez publicada no se edita | Pantalla nueva-solicitud (paso de preview) |
 | 17 | En las **solicitudes personales**, aceptar equivale a **enviar una propuesta con el precio del trabajador**: el cliente debe **confirmarla o rechazarla** antes de que se cree la contratación. Rechazarla cierra la solicitud. Un precio mayor al `presupuesto_max` se permite con aviso | RPCs `aceptar_solicitud_personal`, `rechazar_propuesta` |
 | 18 | **Sanciones con visibilidad:** la suspensión temporal (`baneado_hasta` futuro) **oculta sin cambiar de estado** las propuestas `enviada` del sancionado y las solicitudes `abierta` del cliente sancionado; el trabajador suspendido sigue en Explorar con aviso y sin poder recibir solicitudes. El bloqueo permanente (`activo = false`) lo saca de todos los listados y rechaza las personales pendientes | `buscar_trabajadores`, `tg_validar_solicitud_personal`, `aceptar_propuesta`, `admin_banear` |
+| 19 | **Geolocalización acotada** (mejora al MVP original): mapa Leaflet/OpenStreetMap, coordenadas redondeadas en el cliente (~110 m) y filtro de trabajadores por radio de 1-100 km. Sin GPS preciso, geocodificación exacta ni dirección postal | Columnas `latitud`, `longitud`, `radio_km`; `buscar_trabajadores`; `MapaUbicacion` |
+| 20 | **Subáreas (especialidades):** el trabajador las propone y el admin las aprueba o rechaza. Solo puede asociarse a subáreas de oficios que ya declaró. Son opcionales para la completitud del perfil | Tablas `oficio_subareas` y `trabajador_subareas` + RPCs |
+| 21 | **Auditoría de actividad:** se registra un evento por cada alta, cambio o baja en las tablas de negocio. El admin ve clientes y trabajadores; el dueño ve además a los administradores. No registra sesiones (login/logout) | Tabla `auditoria` + triggers `tg_auditar` |
+| 22 | **Recuperación de contraseña:** `resetPasswordForEmail` de Supabase Auth y pantalla `/restablecer`. Requiere SMTP, Site URL y Redirect URLs configurados en el proyecto alojado | Auth + `supabase/templates/recovery.html` |
 
 > **Consecuencia de la decisión 5:** como los trabajadores nuevos arrancan con 0 reseñas y la
 > reputación es la única señal de confianza, el perfil debe mostrar un badge **"Nuevo"** en
@@ -47,21 +51,28 @@ sin tiendas de apps. Acceso por URL, diseño responsive mobile-first.
 
 ```sql
 create type rol_usuario        as enum ('cliente', 'trabajador', 'admin');
-create type estado_solicitud   as enum ('abierta', 'asignada', 'cerrada', 'cancelada');
+create type estado_solicitud   as enum ('abierta', 'asignada', 'cerrada', 'cancelada', 'rechazada');
 create type estado_propuesta   as enum ('enviada', 'aceptada', 'rechazada', 'retirada');
-create type estado_contratacion as enum ('en_curso', 'pendiente_confirmacion', 'completado', 'cancelado');
+create type estado_contratacion as enum ('en_curso', 'pendiente_confirmacion', 'completado', 'cancelado', 'reportado');
 create type estado_oficio      as enum ('pendiente', 'activo', 'inactivo');
-create type tipo_evidencia     as enum ('fin', 'cancelacion', 'respuesta');
+create type tipo_evidencia     as enum ('fin', 'reporte', 'descargo', 'cancelacion', 'respuesta');
 create type tipo_notificacion  as enum (
   'nueva_propuesta', 'propuesta_aceptada', 'propuesta_rechazada',
-  'contratacion_creada', 'contratacion_completada', 'contratacion_cancelada',
-  'contratacion_pendiente_confirmacion',
-  'nueva_valoracion', 'cuenta_bloqueada',
-  'oficio_pendiente', 'oficio_aprobado', 'oficio_rechazado'
+  'contratacion_creada', 'contratacion_pendiente_confirmacion',
+  'contratacion_completada', 'contratacion_cancelada', 'contratacion_reportada',
+  'contratacion_resuelta', 'nueva_valoracion',
+  'oficio_pendiente', 'oficio_aprobado', 'oficio_rechazado',
+  'cuenta_bloqueada', 'cuenta_suspendida',
+  'reporte_nuevo', 'contrato_reportado',
+  'solicitud_personal', 'solicitud_rechazada',
+  'subarea_pendiente', 'subarea_aprobada', 'subarea_rechazada'
 );
-create type tipo_referencia   as enum ('solicitud', 'valoracion', 'perfil');
 create type estado_reporte    as enum ('pendiente', 'resuelto', 'descartado');
 ```
+
+> Los valores agregados después de la migración inicial se aplican con `alter type ... add
+> value` en migraciones posteriores (`reportado`, `rechazada`, los tipos de notificación
+> personales y de subáreas).
 
 ## Identidad, perfiles y roles
 
@@ -82,6 +93,13 @@ create table perfiles_trabajador (
   descripcion text,
   experiencia text,
   ubicacion   text
+);
+
+-- Perfil del cliente: zona y descripción.
+create table perfiles_cliente (
+  id          uuid primary key references perfiles(id) on delete cascade,
+  zona        text,
+  descripcion text
 );
 
 -- NUEVO: el teléfono es necesario porque no hay chat (ver decisión 8).
@@ -106,6 +124,29 @@ create table trabajador_oficios (
   oficio_id     uuid not null references oficios(id) on delete cascade,
   primary key (trabajador_id, oficio_id)
 );
+
+-- Subáreas (especialidades) de un oficio. El trabajador las propone y el admin
+-- las aprueba; el nombre no se repite dentro del mismo oficio.
+create table oficio_subareas (
+  id                 uuid primary key default gen_random_uuid(),
+  oficio_id          uuid not null references oficios(id) on delete cascade,
+  nombre             text not null,
+  nombre_normalizado text,
+  estado             estado_oficio not null default 'pendiente',
+  creado_por         uuid references perfiles(id),
+  created_at         timestamptz not null default now()
+);
+
+create unique index oficio_subareas_oficio_nombre_idx
+  on oficio_subareas (oficio_id, nombre_normalizado);
+create index oficio_subareas_estado_idx on oficio_subareas (estado);
+create index oficio_subareas_oficio_idx on oficio_subareas (oficio_id);
+
+create table trabajador_subareas (
+  trabajador_id uuid not null references perfiles(id) on delete cascade,
+  subarea_id    uuid not null references oficio_subareas(id) on delete cascade,
+  primary key (trabajador_id, subarea_id)
+);
 ```
 
 ### Reglas
@@ -127,6 +168,10 @@ create table trabajador_oficios (
   sin duplicar la identidad.
 - Los oficios nacen `pendiente` cuando los crea un trabajador y `activo` cuando los crea el
   admin o vienen del seed.
+- Las **subáreas** cuelgan de un oficio y son opcionales: el trabajador solo puede asociarse
+  a subáreas de oficios que ya declaró.
+- El cliente tiene su propia tabla (`perfiles_cliente`) con `zona` y `descripcion`; no
+  necesita oficios ni completitud para publicar.
 
 ## Solicitudes, propuestas y contrataciones
 
@@ -140,6 +185,9 @@ create table solicitudes (
   ubicacion      text not null,
   presupuesto_max numeric(12,2),                       -- opcional (decisión 11)
   estado        estado_solicitud not null default 'abierta',
+  trabajador_destino_id uuid references perfiles(id),  -- NULL = solicitud pública
+  latitud       double precision,                      -- zona aproximada (decisión 19)
+  longitud      double precision,
   created_at    timestamptz not null default now()
 );
 
@@ -169,6 +217,11 @@ create table contrataciones (
   estado             estado_contratacion not null default 'en_curso',
   cancelado_por      uuid references perfiles(id),
   motivo_cancelacion text,
+  -- Resolución de un contrato reportado (decisión 15 / reportes de contratos).
+  resuelto_a_favor   uuid references perfiles(id),
+  sancionado         uuid references perfiles(id),
+  resuelto_por       uuid references perfiles(id),
+  resuelto_at        timestamptz,
   created_at         timestamptz not null default now(),
   updated_at         timestamptz not null default now()
 );
@@ -238,19 +291,92 @@ create table notificaciones (
   created_at    timestamptz not null default now()
 );
 
--- NUEVO: Existía el requisito en el Flujo 4 (revisar denuncias / moderar)
--- pero no había tabla que lo soportara.
+-- Reportes de perfiles (denuncias). Los reportes de contratos no viven acá:
+-- se modelan como evidencias de tipo 'reporte' sobre la contratación.
 create table reportes (
-  id              uuid primary key default gen_random_uuid(),
-  reportante_id   uuid not null references perfiles(id),
-  tipo_referencia tipo_referencia not null,
-  referencia_id   uuid not null,           -- id polimórfico
-  motivo          text not null,
-  estado          estado_reporte not null default 'pendiente',
-  resuelto_por    uuid references perfiles(id),
-  created_at      timestamptz not null default now()
+  id            uuid primary key default gen_random_uuid(),
+  reportante_id uuid not null references perfiles(id) on delete cascade,
+  perfil_id     uuid not null references perfiles(id) on delete cascade,
+  motivo        text not null,
+  estado        estado_reporte not null default 'pendiente',
+  resuelto_por  uuid references perfiles(id),
+  created_at    timestamptz not null default now()
 );
 ```
+
+### Sanciones y marcas de advertencia
+
+```sql
+create type tipo_sancion as enum ('suspension', 'bloqueo');
+
+create table sanciones (
+  id           uuid primary key default gen_random_uuid(),
+  perfil_id    uuid not null references perfiles(id) on delete cascade,
+  tipo         tipo_sancion not null,
+  dias         integer,
+  motivo       text not null,
+  aplicada_por uuid references perfiles(id),
+  created_at   timestamptz not null default now()
+);
+
+create table marcas_advertencia (
+  id           uuid primary key default gen_random_uuid(),
+  perfil_id    uuid not null references perfiles(id) on delete cascade,
+  motivo       text,
+  aplicada_por uuid references perfiles(id),
+  created_at   timestamptz not null default now()
+);
+
+-- Ban temporal: la suspensión deja `activo = true` y fija una fecha de fin.
+alter table perfiles add column baneado_hasta timestamptz;
+```
+
+Las sanciones son privadas: el acceso directo a la tabla se revoca y el historial se lee
+solo por `admin_sanciones_de()`, que aplica la jerarquía de administración. Las marcas de
+advertencia también son privadas y se gestionan desde el panel.
+
+### Auditoría de actividad
+
+```sql
+create table auditoria (
+  id          uuid primary key default gen_random_uuid(),
+  usuario_id  uuid references perfiles(id) on delete set null,  -- actor (auth.uid())
+  accion      text not null check (accion in ('alta', 'cambio', 'baja')),
+  tabla       text not null,
+  registro_id uuid,
+  detalle     jsonb not null default '{}'::jsonb,               -- diff compacto
+  created_at  timestamptz not null default now()
+);
+```
+
+Un trigger genérico (`tg_auditar`) se engancha a las tablas de negocio y registra un evento
+por fila afectada; en los cambios guarda un diff `{campo: {antes, después}}`. No se auditan
+sesiones (login/logout). La visibilidad es **por actor**: el administrador ve eventos cuyo
+actor es cliente o trabajador, y el dueño (`es_superadmin`) ve también los ejecutados por
+administradores. El trigger es el único que escribe; a `authenticated` solo se le concede
+`select` con RLS.
+
+### Geolocalización
+
+```sql
+alter table solicitudes
+  add column latitud double precision,
+  add column longitud double precision;
+
+alter table perfiles_cliente
+  add column latitud double precision,
+  add column longitud double precision;
+
+alter table perfiles_trabajador
+  add column latitud double precision,
+  add column longitud double precision,
+  add column radio_km numeric(5,1) not null default 10;
+```
+
+Las coordenadas son **aproximadas**: el cliente las redondea (~110 m) antes de guardarlas.
+`radio_km` se valida entre 1 y 100 y define la cobertura del trabajador. La RPC
+`buscar_trabajadores` acepta `p_lat`, `p_lng` y `p_radio_km` para filtrar por distancia.
+No se usa GPS preciso, geocodificación exacta ni direcciones postales.
 
 ### Dueño de la app y creación de administradores
 
@@ -327,7 +453,7 @@ correo: cualquiera puede registrarse con cualquier dirección, así que una
 invitación buscada por email sería un escalamiento de privilegios. El token (uuid v4)
 sí es un factor criptográfico, se invalida al usarse y expira a los 7 días.
 
-Además, el invited elige su propia contraseña: el dueño nunca maneja credenciales
+Además, el invitado elige su propia contraseña: el dueño nunca maneja credenciales
 ajenas.
 
 ## Extensiones
@@ -621,6 +747,13 @@ create policy "reportes resolucion admin" on reportes
   for update using (es_admin()) with check (es_admin());
 ```
 
+> **Tablas agregadas después:** `perfiles_cliente`, `oficio_subareas`, `trabajador_subareas`,
+> `auditoria`, `sanciones`, `marcas_advertencia` e `invitaciones_admin` también tienen RLS
+> habilitado. `perfiles_cliente`, `oficio_subareas` y `trabajador_subareas` siguen el patrón
+> de lectura pública / escritura del dueño o admin; `auditoria` y `sanciones` se leen solo
+> por RPCs con jerarquía; `marcas_advertencia` e `invitaciones_admin` son solo para
+> administradores.
+
 > **Nota:** la política de `propuestas` para update del trabajador solo permite pasar a
 > `retirada`. Cualquier otro cambio de estado se hace por RPC, para que el flujo no pueda
 > manipularse desde el cliente.
@@ -636,7 +769,7 @@ propio usuario**:
 | `solicitud-fotos` | Fotos de la solicitud | `{user_id}/{solicitud_id}/{n}.{ext}` |
 | `portfolio-fotos` | Portfolio del trabajador | `{user_id}/{n}.{ext}` |
 | `valoracion-fotos` | Evidencia de la valoración | `{user_id}/{contratacion_id}/{n}.{ext}` |
-| `contratacion-evidencias` | Evidencia de fin / cancelación / respuesta | `{user_id}/{contratacion_id}/{n}.{ext}` |
+| `contratacion-evidencias` | Evidencia de fin / cancelación / respuesta / reporte / descargo | `{user_id}/{contratacion_id}/{n}.{ext}` |
 
 ```sql
 -- Patrón repetido en los 5 buckets
@@ -1184,40 +1317,49 @@ $$;
 
 ### Bloqueo (decisión 10)
 
-La cascada se hace en base de datos; el ban de sesión se hace en Auth, que requiere
-service role.
-
 ```sql
-create or replace function public.admin_bloquear_usuario(p_usuario_id uuid)
+create or replace function public.admin_banear(
+  p_perfil_id uuid,
+  p_dias integer,      -- NULL = bloqueo permanente
+  p_motivo text        -- obligatorio
+) returns void language plpgsql security definer set search_path = public
+as $$
+begin
+  -- Valida jerarquía: no se puede tocar al dueño ni, si no es dueño, a otro admin.
+  if p_dias is null then
+    update perfiles set activo = false, baneado_hasta = null where id = p_perfil_id;
+    update solicitudes set estado = 'cancelada' where cliente_id = p_perfil_id and estado = 'abierta';
+    update propuestas set estado = 'retirada' where trabajador_id = p_perfil_id and estado = 'enviada';
+    -- Las solicitudes personales dirigidas al bloqueado se rechazan.
+  else
+    update perfiles set baneado_hasta = now() + make_interval(days => p_dias) where id = p_perfil_id;
+  end if;
+
+  insert into sanciones (perfil_id, tipo, dias, motivo, aplicada_por)
+  values (p_perfil_id, case when p_dias is null then 'bloqueo' else 'suspension' end,
+          p_dias, btrim(p_motivo), auth.uid());
+end $$;
+
+create or replace function public.admin_desbanear(p_perfil_id uuid)
 returns void language plpgsql security definer set search_path = public
 as $$
 begin
-  if not es_admin() then raise exception 'sin_permiso'; end if;
-  if p_usuario_id = auth.uid() then raise exception 'no_puede_bloquearse_a_si_mismo'; end if;
-
-  update perfiles set activo = false where id = p_usuario_id;
-
-  update solicitudes set estado = 'cancelada'
-   where cliente_id = p_usuario_id and estado = 'abierta';
-
-  update propuestas set estado = 'retirada', updated_at = now()
-   where trabajador_id = p_usuario_id and estado = 'enviada';
-
-  insert into notificaciones (usuario_id, tipo, referencia_id)
-  values (p_usuario_id, 'cuenta_bloqueada', null);
+  update perfiles set activo = true, baneado_hasta = null where id = p_perfil_id;
 end $$;
-
-revoke all on function public.admin_bloquear_usuario(uuid) from authenticated, anon;
-grant execute on function public.admin_bloquear_usuario(uuid) to authenticated;
 ```
 
-**Edge Function `admin-bloquear-usuario`:** como el ban en Auth necesita la service role
-key (que no puede vivir en el front), se implementa una Edge Function que:
-1. verifica que quien llama es un admin,
-2. llama a la RPC `admin_bloquear_usuario` (cascada),
-3. llama a `auth.admin.updateUserById(id, { ban_duration: '876000h' })`.
+La cascada se hace en base de datos; el ban de sesión se hace en Auth, que requiere
+service role.
 
-El desbloqueo es la misma función con `ban_duration: 'none'` y `activo = true`.
+**Edge Function `admin-bloquear-usuario`:** como el ban en Auth necesita la service role
+key (que no puede vivir en el front), la función:
+1. verifica que quien llama es un admin activo,
+2. llama a `admin_banear` (o `admin_desbanear`),
+3. sincroniza `auth.admin.updateUserById(id, { ban_duration })` con la duración del ban
+   (`876000h` para permanente, `dias * 24h` para temporal).
+
+Acepta las acciones `banear`, `desbanear` y `sincronizar` (esta última recalcula el ban a
+partir de `baneado_hasta`).
 
 ### Métricas del dashboard (decisión 14)
 
@@ -1257,12 +1399,37 @@ begin
         group by o.nombre order by n desc limit 5) t),
     'cola_pendientes', jsonb_build_object(
       'oficios',  (select count(*) from oficios where estado = 'pendiente'),
-      'reportes', (select count(*) from reportes where estado = 'pendiente'))
+      'reportes', (select count(*) from reportes where estado = 'pendiente'),
+      'contratos_reportados', (
+        select count(*) from contrataciones
+        where estado = 'reportado' and resuelto_por is null))
   ) into v_result;
 
   return v_result;
 end $$;
 ```
+
+## Otras RPCs del MVP
+
+| RPC | Para qué |
+|---|---|
+| `buscar_trabajadores(query, oficio, zona, min_rating, lat, lng, radio_km)` | Búsqueda de trabajadores con filtros y radio de cobertura |
+| `aceptar_solicitud_personal(solicitud, presupuesto)` | El trabajador destino responde una solicitud personal con su precio y se crea la propuesta |
+| `rechazar_solicitud_personal(solicitud)` | El trabajador destino rechaza; la solicitud pasa a `rechazada` |
+| `rechazar_propuesta(propuesta)` | El cliente rechaza la propuesta de una solicitud personal |
+| `editar_propuesta(propuesta, descripcion, presupuesto)` | Edición mientras la propuesta está `enviada` |
+| `cancelar_solicitud(solicitud)` | El cliente cancela una solicitud `abierta` |
+| `crear_subarea(oficio, nombre)` | Propone una subárea, que queda `pendiente` |
+| `admin_aprobar_subarea(subarea, aprobar)` / `admin_renombrar_subarea(subarea, nombre)` | Moderación de subáreas |
+| `reportar_contratacion(contratacion, comentario, fotos)` / `agregar_descargo(...)` | Reporte y descargo de un contrato en `pendiente_confirmacion` |
+| `admin_resolver_contrato(contratacion, a_favor)` | Resolución del contrato reportado |
+| `admin_resolver_reporte(reporte, accion, dias, motivo)` | Resolución de denuncias de perfil |
+| `admin_marcar`, `admin_banear`, `admin_desbanear`, `admin_sanciones_de` | Marcas, suspensiones, bloqueos e historial |
+| `admin_crear_invitacion`, `admin_cancelar_invitacion`, `admin_listar_invitaciones`, `invitacion_por_token` | Alta de administradores por invitación |
+
+Las funciones de lectura (`reputacion_de`, `postulantes_de`, `cancelados_de`, `reportes_de`,
+`reportados_de`) devuelven `jsonb` y alimentan el perfil público y el expediente de
+contratos.
 
 ## Errores de las RPC
 
@@ -1274,6 +1441,21 @@ Códigos de oficios: `nombre_vacio`, `oficio_no_permitido`, `oficio_no_encontrad
 `mismo_oficio`.
 Códigos de contratación: `contratacion_no_encontrada`, `estado_invalido`,
 `fin_ya_confirmado`, `motivo_obligatorio`, `comentario_obligatorio`, `sin_permiso`.
+
+## Recuperación de contraseña
+
+Flujo "olvidé mi contraseña" con Supabase Auth:
+
+1. El usuario ingresa su email en `/recuperar` y el front llama a
+   `supabase.auth.resetPasswordForEmail(email, { redirectTo: '<origen>/restablecer' })`.
+2. Supabase envía el correo con el template `supabase/templates/recovery.html`.
+3. El enlace vuelve a `/restablecer`, donde el usuario define la nueva contraseña con
+   `supabase.auth.updateUser({ password })`.
+4. La sesión se cierra y el usuario vuelve a `/login`.
+
+En local, los correos se ven en Inbucket (`http://localhost:54324`) y `config.toml` ya
+declara `site_url` y `additional_redirect_urls`. En el proyecto alojado hay que configurar
+Site URL, Redirect URLs, un SMTP propio y el template en el dashboard.
 
 ---
 
@@ -1290,6 +1472,12 @@ SOLICITUD
                                                       cancelada ───────────────┘
                                                        (o cancelación de la contratación)
 
+   Además, en las **solicitudes personales**:
+   personal (abierta) ── el trabajador rechaza ──▶ rechazada
+   personal (abierta) ── el trabajador acepta con precio ──▶ propuesta enviada
+   propuesta ── el cliente rechaza ──▶ rechazada
+   propuesta ── el cliente confirma ──▶ asignada (crea contratación)
+
 PROPUESTA
    enviada ─┬─ el cliente la acepta ─────▶ aceptada   (crea contratación)
             ├─ no fue elegida ───────────▶ rechazada  (automático)
@@ -1301,6 +1489,9 @@ CONTRATACIÓN
                                                               (habilita valoraciones)
 
    en_curso | pendiente_confirmacion ── cancelar (uno solo) ──▶ cancelado
+   pendiente_confirmacion ── reportar_contratacion ──▶ reportado
+       └─ la contraparte agrega su descargo; el admin resuelve a favor de una parte
+          y el contrato queda como antecedente público
 
 VALORACIÓN
    creada ──▶ inmutable. Sin edición ni borrado por el autor.
@@ -1309,8 +1500,9 @@ VALORACIÓN
 
 ## Solicitudes
 
-- El feed muestra todas las solicitudes `abierta` a cualquier trabajador autenticado,
-  incluyendo foto y presupuesto máximo (si el cliente lo cargó).
+- El feed muestra todas las solicitudes `abierta` **públicas** a cualquier trabajador
+  autenticado, incluyendo foto y presupuesto máximo (si el cliente lo cargó). Las
+  **personales** solo las ven el cliente y el trabajador destino.
 - **Publicación con previsualización (decisión 16):** el cliente completa el formulario,
   pulsa *Previsualizar*, ve la solicitud como la verán los trabajadores y puede modificar
   **cualquier campo, incluido el oficio**, antes de *Confirmar publicación*. Recién en ese
@@ -1324,6 +1516,14 @@ VALORACIÓN
 - El `presupuesto_max` es **opcional** (decisión 11). Cuando existe, es orientativo: el
   trabajador puede proponer por encima (decisión 2) y la UI debe advertirlo visualmente al
   comparar propuestas.
+- **Solicitudes personales (decisión 17):** el cliente puede buscar trabajadores
+  (`/cliente/explorar`) y enviar una solicitud directa, que se marca con
+  `trabajador_destino_id`. El trabajador destino responde con su presupuesto y el cliente
+  confirma o rechaza. El rechazo de cualquiera de las dos partes cierra la solicitud en
+  `rechazada`. El trabajador no puede proponer sobre una personal que no sea suya.
+- **Ubicación aproximada (decisión 19):** la solicitud guarda la zona en texto y coordenadas
+  redondeadas (~110 m). El mapa es una referencia visual; no se pide ni se muestra una
+  dirección exacta.
 
 ## Oficios
 
@@ -1340,6 +1540,9 @@ VALORACIÓN
 - **Pendiente y publicación (decisión 13):** un oficio `pendiente` cuenta para que su
   creador pueda postular, pero **no se muestra público** ni aparece para que los clientes
   lo elijan hasta ser aprobado.
+- **Subáreas (decisión 20):** cada oficio puede tener subáreas; el trabajador las propone y
+  el admin las aprueba o rechaza. Solo puede asociarse a subáreas de oficios que ya declaró.
+  Son opcionales para la completitud del perfil.
 
 ## Contacto
 
@@ -1386,6 +1589,17 @@ VALORACIÓN
   propio pendiente), `descripcion` y `ubicacion` completas.
 - **Sin antigüedad mínima**: un trabajador recién registrado puede postular.
   Se muestra con el badge "Nuevo" y no se lo penaliza en los ordenamientos.
+- **Subáreas (decisión 20):** opcionales; solo se pueden elegir dentro de los oficios que el
+  trabajador ya declaró. Las que propone quedan `pendiente` hasta que el admin las apruebe.
+- **Cobertura (decisión 19):** `radio_km` entre 1 y 100 (10 por defecto) y coordenadas
+  aproximadas de su zona. El radio alimenta el filtro de `buscar_trabajadores`.
+
+## Perfil cliente
+
+- `descripcion`, `zona` y coordenadas aproximadas.
+- No necesita oficios ni completitud para publicar.
+- Puede explorar trabajadores, filtrar por oficio, reputación y radio, y enviar solicitudes
+  personales.
 
 ## Administración
 
@@ -1401,15 +1615,23 @@ VALORACIÓN
   permanente (`activo = false`) desaparece de todos los listados y, al aplicarse, rechaza
   las solicitudes personales dirigidas a esa cuenta.
 - **Oficios:** el admin aprueba o rechaza los pendientes y fusiona duplicados.
+- **Subáreas (decisión 20):** el admin aprueba o rechaza las que proponen los trabajadores.
 - **Reportes:** el admin los lista por estado y puede resolverlos o descartarlos.
+- **Auditoría (decisión 21):** el admin ve la actividad de clientes y trabajadores; el dueño
+  ve además la de los administradores. Se consulta desde `/admin/actividad` y no registra
+  sesiones (login/logout).
 - **Métricas:** totales por rol y estado, tendencia de 30 días, top de oficios y cola de
   pendientes (oficios por aprobar, reportes abiertos).
 
 ## Notificaciones
 
 - Generadas exclusivamente por triggers y RPCs.
+- Tipos para propuestas, contrataciones, valoraciones, bloqueos, oficios, subáreas y
+  solicitudes personales (`solicitud_personal`, `solicitud_rechazada`).
 - El usuario solo puede marcarlas como leídas.
-- Sin push ni correo (fuera de alcance según `03_Alcance.md`).
+- Llegan por Realtime (INSERT/UPDATE) y el badge tiene polling de respaldo cada 60 s.
+- Sin push ni correo. El único email transaccional es la recuperación de contraseña
+  (decisión 22), que no es una notificación de la app.
 
 ---
 
@@ -1417,12 +1639,15 @@ VALORACIÓN
 
 ## Stack
 
-- React + Vite + JavaScript
-- `react-router-dom` — routing con guards por rol
-- `@tanstack/react-query` — listados, caché e invalidación tras mutaciones
-- `@supabase/supabase-js` — Auth, base, Storage, Realtime
-- **Tailwind CSS** (decisión 3)
-- `react-hook-form` + `zod` — formularios y validación alineada a las constraints
+- React 19 + Vite 8 + JavaScript
+- `react-router-dom` 7 — routing y guards por rol
+- `@supabase/supabase-js` — Auth, base, Storage y Realtime
+- **Tailwind CSS 4** (decisión 3)
+- `leaflet` + OpenStreetMap — mapa y filtro por radio (decisión 19)
+
+No se usan librerías de estado de servidor ni de formularios: el estado se maneja con
+contextos, hooks y repositorios propios (`lib/data/*.repo.js`), y la validación se hace
+contra las constraints de la base.
 
 ## Estructura
 
@@ -1431,66 +1656,88 @@ Feature-based, organizada por dominio y rol:
 ```
 src/
 ├─ main.jsx
-├─ App.jsx
-├─ routes.jsx                  # definición centralizada de rutas por rol
+├─ App.jsx                     # rutas por rol (react-router-dom)
 ├─ lib/
-│  ├─ supabase.js              # cliente + helper de errores
+│  ├─ supabase.js              # cliente de Supabase
 │  ├─ errores.js               # mapeo codigo_error → mensaje en español
-│  └─ format.js                # moneda ARS, fechas
+│  ├─ format.js                # moneda ARS, fechas
+│  ├─ perfil.js                # regla de completitud del perfil
+│  ├─ reputacion.js            # promedio, distribución e insignias
+│  ├─ geo.js                   # redondeo de coordenadas y distancias
+│  ├─ contacto.js              # contacto visible según la contratación
+│  ├─ cuentas.js               # estado de cuenta (activa/suspendida/bloqueada)
+│  ├─ notificaciones.js        # textos y destinos por tipo
+│  ├─ texto.js                 # normalización y similitud de oficios
+│  └─ data/                    # repositorios: auth, perfiles, perfilCliente,
+│                              #   perfilTrabajador, oficios, subareas, solicitudes,
+│                              #   propuestas, contrataciones, valoraciones, portfolio,
+│                              #   notificaciones, auditoria, admin, invitaciones,
+│                              #   almacenamiento (Storage)
 ├─ context/
-│  └─ AuthContext.jsx          # sesión + perfil + rol + activo
+│  ├─ AuthContext.jsx          # sesión + perfil + rol + activo
+│  └─ NotificacionesContext.jsx # badge, Realtime y polling de respaldo
 ├─ hooks/
-│  ├─ usePerfil.js
 │  ├─ useSolicitudes.js
-│  ├─ usePropuestas.js
-│  ├─ useContrataciones.js
-│  ├─ useOficios.js
-│  ├─ useNotificaciones.js
-│  └─ useRealtime.js           # wrapper de supabase.channel()
+│  └─ useReputacion.js
 ├─ components/
-│  ├─ ui/                      # Button, Input, Select, Combobox (oficios), Modal,
-│  │                           # Card, Badge, Rating, Spinner, Toast, EmptyState, FileDrop
-│  └─ layout/                  # Navbar, Sidebar, PageHeader, RoleGuard
+│  ├─ ui/                      # Button, Input, Select, Textarea, Card, Badge, Avatar,
+│  │                           # Spinner, Toast, FileDrop, Modal, ConfirmarAccion, Logo
+│  ├─ layout/                  # AppLayout, RoleGuard, UserMenu
+│  ├─ mapa/                    # MapaUbicacion (Leaflet + OSM)
+│  └─ *.jsx                    # InsigniaReputacion, ReputacionResumen, PortfolioMini,
+│                              #   TelefonoContacto
 └─ features/
-   ├─ auth/                    # Login, Registro, SeleccionRol, OnboardingTrabajador
-   ├─ cliente/                 # Dashboard, MisSolicitudes, NuevaSolicitud (con preview),
-   │                           # DetalleSolicitud, CompararPropuestas,
-   │                           # Contrataciones, BitacoraContratacion, Valorar
-   ├─ trabajador/              # Dashboard, ExplorarSolicitudes, DetalleSolicitud,
-   │                           # EnviarPropuesta, MisPropuestas, MiPerfil,
-   │                           # Portfolio, Contrataciones, BitacoraContratacion, Valorar
-   ├─ admin/                   # DashboardMetricas, Usuarios, Reportes, Oficios
-   └─ notificaciones/          # Centro de notificaciones
+   ├─ auth/                    # Login, Registro, Recuperar, Restablecer,
+   │                           # OnboardingTrabajador, Perfil (Mi cuenta)
+   ├─ cliente/                 # Dashboard, MisSolicitudes, NuevaSolicitud,
+   │                           # DetalleSolicitud, Explorar, TarjetaSolicitud,
+   │                           # TarjetaProfesional
+   ├─ trabajador/              # Dashboard, Explorar, DetalleSolicitud, MisPropuestas,
+   │                           # Perfil, PerfilTrabajador, OficioSelector,
+   │                           # AvatarUploader, Portfolio, TarjetaOferta,
+   │                           # SolicitudesPersonales, BannerCliente
+   ├─ contrataciones/          # ListaContrataciones, DetalleContratacion,
+   │                           # TarjetaContratacion, Bitacora
+   ├─ oficios/                 # OficioPicker (oficios y subáreas)
+   ├─ notificaciones/          # CentroNotificaciones
+   ├─ perfiles/                # PublicProfile
+   └─ admin/                   # Dashboard, Oficios, Usuarios, Reportes, Actividad, Explorar
 ```
 
 ## Rutas
 
 | Ruta | Rol | Mockup |
 |---|---|---|
-| `/login`, `/registro`, `/registro/rol` | público | registro-y-rol.png |
+| `/login`, `/registro` | público | registro-y-rol.png |
+| `/recuperar`, `/restablecer` | público | — (flujo de recuperación) |
 | `/onboarding/trabajador` | trabajador | registro-y-rol.png |
+| `/perfil` | autenticado | — |
+| `/perfiles/:id` | autenticado | — (perfil público) |
+| `/notificaciones` | autenticado | — |
 | `/cliente` | cliente | — (a diseñar) |
+| `/cliente/solicitudes` | cliente | — |
 | `/cliente/solicitudes/nueva` | cliente | publicar-solicitud.png |
 | `/cliente/solicitudes/:id` | cliente | solicitudes-y-propuesta.png |
-| `/cliente/solicitudes/:id/propuestas` | cliente | comparar-propuestas.png |
+| `/cliente/explorar` | cliente | — (búsqueda de trabajadores + mapa) |
 | `/cliente/contrataciones` | cliente | — |
 | `/cliente/contrataciones/:id` | cliente | — (bitácora de evidencias) |
-| `/cliente/valorar/:contratacionId` | cliente | valoracion-y-reputacion.png |
 | `/trabajador` | trabajador | — (a diseñar) |
 | `/trabajador/explorar` | trabajador | — |
+| `/trabajador/solicitudes/:id` | trabajador | solicitudes-y-propuesta.png |
 | `/trabajador/propuestas` | trabajador | — |
-| `/trabajador/perfil` | trabajador | perfil-del-trabajador.png |
-| `/trabajador/portfolio` | trabajador | perfil-del-trabajador.png |
 | `/trabajador/contrataciones` | trabajador | — |
 | `/trabajador/contrataciones/:id` | trabajador | — (bitácora de evidencias) |
-| `/trabajador/valorar/:contratacionId` | trabajador | valoracion-y-reputacion.png |
+| `/trabajador/perfil` | trabajador | perfil-del-trabajador.png |
+| `/trabajador/portfolio` | trabajador | perfil-del-trabajador.png |
 | `/admin` | admin | Panel de administración.png |
-| `/admin/usuarios` | admin | — |
-| `/admin/oficios` | admin | — (cola de aprobación) |
-| `/admin/reportes` | admin | — |
+| `/admin/oficios` | admin | Panel de administración.png (cola de aprobación) |
+| `/admin/usuarios` | admin | Panel de administración.png |
+| `/admin/reportes` | admin | Panel de administración.png |
+| `/admin/actividad` | admin | — (auditoría) |
+| `/admin/explorar` | admin | — (vista de exploración) |
 
-Los 7 mockups existentes quedan cubiertos. Faltan diseñar los dashboards de cliente y
-trabajador.
+Los 7 mockups de `mockups/` cubren los flujos principales. Los dashboards, la bitácora y la
+vista de actividad no tienen mockup dedicado.
 
 ## Roles y guards
 
@@ -1500,30 +1747,23 @@ de cuenta bloqueada. El chequeo de `activo` se hace en un único punto tras el l
 
 ## Realtime (alcance acotado)
 
-Tres suscripciones, nada más:
+Una sola suscripción: `NotificacionesContext` escucha `postgres_changes` sobre
+`notificaciones`, filtrando `usuario_id = auth.uid()` para INSERT y UPDATE. El INSERT
+incrementa el badge y dispara el evento; el UPDATE a `leida = true` lo decrementa.
 
-1. `notificaciones` donde `usuario_id = auth.uid()` → badge del navbar.
-2. `propuestas` de las solicitudes propias → las propuestas entrantes aparecen sin recargar
-   (vista del cliente).
-3. `contrataciones` del usuario → cambio de estado en vivo.
+Como respaldo hay un **polling cada 60 s** (solo con la pestaña visible, y también al
+recuperar el foco) que refresca el contador si Realtime no está disponible. El resto de las
+vistas se actualiza al navegar o al volver a pedir sus datos; no hay suscripciones
+adicionales.
 
 ## Gestión de estado
 
-Con TanStack Query no hace falta un store global. El estado del servidor vive en queries
-y las mutaciones invalidan las claves afectadas:
-
-| Mutación | Claves a invalidar |
-|---|---|
-| `crear_oficio` | `['oficios']`, `['mi-perfil']` |
-| `admin_aprobar_oficio` / `admin_fusionar_oficios` | `['oficios']`, `['admin-metricas']` |
-| `enviar_propuesta` | `['solicitudes','abiertas']`, `['mis-propuestas']` |
-| `aceptar_propuesta` | `['propuestas', id]`, `['solicitud', id]`, `['contrataciones']` |
-| `confirmar_fin` | `['contrataciones']`, `['contratacion', id]`, `['valoraciones-pendientes']` |
-| `cancelar_contratacion` | `['contrataciones']`, `['contratacion', id]` |
-| `agregar_respuesta` | `['contratacion', id]` |
-| `enviar_valoracion` | `['perfil', id]`, `['contrataciones']` |
-
-`AuthContext` maneja únicamente sesión, perfil y rol.
+- `AuthContext` maneja sesión, perfil, rol y estado de cuenta.
+- `NotificacionesContext` maneja badge, evento y refresco.
+- Cada módulo usa hooks (`useSolicitudes`, `useReputacion`) y repositorios de `lib/data/`
+  que devuelven promesas.
+- No hay store global ni caché normalizada: al mutar, la pantalla vuelve a pedir los datos
+  que necesita.
 
 ## Moneda
 
@@ -1551,17 +1791,29 @@ Los montos se formatean en el front con
 9. **Cierre**: doble confirmación de fin, cancelación, respuesta, bitácora de evidencias,
    valoraciones, reputación en perfiles.
 10. **Notificaciones y Realtime**. Implementado: triggers de notificación, centro/badge, suscripción Realtime por `postgres_changes` con RLS, replica identity full y fallback por polling.
-11. **Panel admin**: métricas, usuarios (ban), oficios (aprobación/fusión), reportes.
-12. **Edge Function** `admin-bloquear-usuario` + guardas de cuenta inhabilitada (login/sesión + trigger de escrituras). Implementado en repo; falta desplegar la función con `supabase functions deploy`.
-13. **Despliegue** y verificación de límites del plan gratuito.
+11. **Panel admin**: métricas, usuarios (ban), oficios (aprobación/fusión), reportes y actividad. Implementado.
+12. **Subáreas (especialidades)**: tablas `oficio_subareas`/`trabajador_subareas`, RPCs de propuesta y moderación, selector en el perfil del trabajador. Implementado.
+13. **Geolocalización acotada**: columnas de coordenadas y radio, `buscar_trabajadores` con filtro por distancia y `MapaUbicacion` con Leaflet/OSM. Implementado.
+14. **Auditoría**: tabla `auditoria`, triggers `tg_auditar` y vista de actividad con jerarquía admin/dueño. Implementado.
+15. **Recuperación de contraseña**: `/recuperar`, `/restablecer` y template de correo. Implementado en el front; requiere SMTP y Redirect URLs al desplegar.
+16. **Edge Function** `admin-bloquear-usuario` + guardas de cuenta inhabilitada (login/sesión + trigger de escrituras). Implementado en repo; falta desplegar la función con `supabase functions deploy`.
+17. **Despliegue** y verificación de límites del plan gratuito.
 
 ---
 
 # PENDIENTES
 
-- **Diseño**: falta mockupear los dashboards de cliente y trabajador y la bitácora de
-  evidencias de la contratación.
-- **Hosting**: definir entre Vercel / Netlify y verificar límites del plan gratuito.
+- **Documentación**: `README.md` y `docs/01..05` están alineados con la implementación. El
+  TF compilado (`docs/tf/TF-ChangAr.html` y `docs/TF-ChangAr.pdf`) es el entregable y no se
+  regenera desde estos archivos.
+- **Diseño**: falta mockupear los dashboards de cliente y trabajador, la bitácora de
+  evidencias y la vista de actividad.
+- **Hosting**: definir entre Vercel / Netlify, publicar el frontend, aplicar las migraciones
+  (`supabase db push`) y desplegar la Edge Function.
+- **Configuración de Auth**: SMTP propio, Site URL, Redirect URLs y template de recuperación
+  en el proyecto alojado.
+- **Verificación en producción**: E2E del flujo completo (registro → solicitud → propuesta →
+  contratación → valoración), Realtime y recuperación de contraseña con correo real.
 - **PWA**: no está en el MVP. Podría agregarse después para que se instale en el celular,
   sin cambiar el stack.
 - **Limpieza de Storage**: los archivos se suben antes de llamar a la RPC, así que puede

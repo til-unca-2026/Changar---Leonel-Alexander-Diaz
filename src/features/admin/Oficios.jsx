@@ -8,8 +8,10 @@ import Badge from '@/components/ui/Badge.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Card from '@/components/ui/Card.jsx'
 import Input from '@/components/ui/Input.jsx'
+import PageHeader from '@/components/ui/PageHeader.jsx'
+import SectionHeader from '@/components/ui/SectionHeader.jsx'
 import Select from '@/components/ui/Select.jsx'
-import Spinner from '@/components/ui/Spinner.jsx'
+import { SkeletonCard } from '@/components/ui/Skeleton.jsx'
 
 const ORDEN_ESTADO = { pendiente: 0, activo: 1, inactivo: 2 }
 
@@ -296,24 +298,27 @@ export default function Oficios() {
 
   if (cargando) {
     return (
-      <div className="flex justify-center py-16 text-primary">
-        <Spinner className="h-8 w-8" />
+      <div className="space-y-6">
+        <PageHeader
+          titulo="Oficios"
+          descripcion="Creá oficios y especialidades, aprobá pendientes, fusioná duplicados y gestioná el catálogo."
+        />
+        <SkeletonCard />
+        <SkeletonCard />
       </div>
     )
   }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold lg:text-3xl">Oficios</h1>
-        <p className="mt-1 text-muted">
-          Creá oficios y especialidades, aprobá pendientes, fusioná duplicados y gestioná el catálogo.
-        </p>
-      </div>
+      <PageHeader
+        titulo="Oficios"
+        descripcion="Creá oficios y especialidades, aprobá pendientes, fusioná duplicados y gestioná el catálogo."
+      />
 
       {/* Alta rápida */}
-      <Card className="space-y-4">
-        <h2 className="font-bold">Alta rápida</h2>
+      <Card className="space-y-4" padding="lg">
+        <h2 className="font-extrabold text-ink">Alta rápida</h2>
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="space-y-3 rounded-xl bg-canvas p-4">
             <div>
@@ -367,12 +372,14 @@ export default function Oficios() {
 
       {/* Cola de pendientes */}
       <section>
-        <h2 className="mb-3 text-lg font-bold">
-          Pendientes <span className="text-muted">({pendientes.length})</span>
-        </h2>
+        <SectionHeader
+          titulo="Pendientes de aprobación"
+          descripcion={`${pendientes.length} oficio${pendientes.length === 1 ? '' : 's'} esperando revisión.`}
+          className="mb-3"
+        />
 
         {pendientes.length === 0 ? (
-          <Card className="text-center">
+          <Card className="border-dashed bg-canvas/60 text-center">
             <p className="text-sm text-muted">No hay oficios pendientes de aprobación.</p>
           </Card>
         ) : (

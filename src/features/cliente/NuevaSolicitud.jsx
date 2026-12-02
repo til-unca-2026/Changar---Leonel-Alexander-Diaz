@@ -13,9 +13,11 @@ import OficioPicker from '@/features/oficios/OficioPicker.jsx'
 import Avatar from '@/components/ui/Avatar.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Card from '@/components/ui/Card.jsx'
-import Input from '@/components/ui/Input.jsx'
-import Textarea from '@/components/ui/Textarea.jsx'
 import FileDrop from '@/components/ui/FileDrop.jsx'
+import InlineAlert from '@/components/ui/InlineAlert.jsx'
+import Input from '@/components/ui/Input.jsx'
+import PageHeader from '@/components/ui/PageHeader.jsx'
+import Textarea from '@/components/ui/Textarea.jsx'
 
 const VACIO = {
   oficioId: '',
@@ -30,7 +32,7 @@ const VACIO = {
 function TarjetaPreview({ nombreOficio, form, fotos, avisoZona, zonaPerfil }) {
   return (
     <Card>
-      <p className="text-sm font-semibold text-primary">
+      <p className="text-sm font-semibold text-accent-dark">
         {nombreOficio || 'Oficio sin elegir'}
       </p>
       <h2 className="mt-1 text-xl font-extrabold">
@@ -262,7 +264,7 @@ export default function NuevaSolicitud() {
           zonaPerfil={zonaPerfil}
         />
 
-        {error && <p className="text-sm font-semibold text-danger">{error}</p>}
+        {error && <InlineAlert tono="error">{error}</InlineAlert>}
 
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button className="w-full sm:flex-1" onClick={confirmar} disabled={enviando}>
@@ -282,19 +284,16 @@ export default function NuevaSolicitud() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center gap-3">
-        <Link to="/cliente" className="font-bold text-link">
-          ←
-        </Link>
-        <h1 className="text-2xl font-extrabold lg:text-3xl">
-          {destino ? 'Enviar solicitud' : 'Publicar solicitud'}
-        </h1>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        titulo={destino ? 'Enviar solicitud' : 'Publicar solicitud'}
+        descripcion="Contá qué necesitás y recibí propuestas de profesionales de tu zona."
+        volver="/cliente"
+      />
 
       {destino && (
-        <Card className="border-primary/30 bg-primary-soft">
-          <p className="text-xs font-semibold text-primary">Solicitud dirigida a</p>
+        <Card className="border-accent/30 bg-accent-soft">
+          <p className="text-xs font-semibold text-accent-dark">Solicitud dirigida a</p>
           <div className="mt-2 flex items-center gap-3">
             <Avatar usuario={destino} tamano="md" />
             <div className="min-w-0">
@@ -371,7 +370,7 @@ export default function NuevaSolicitud() {
           />
 
           {avisoZona && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-warning">
+            <div className="rounded-xl border border-warning/25 bg-amber-50 px-3 py-2.5 text-sm text-warning">
               <p className="font-semibold">
                 La ubicación es distinta a tu zona de perfil ({zonaPerfil?.texto}).
               </p>
@@ -400,7 +399,7 @@ export default function NuevaSolicitud() {
             <FileDrop max={5} onChange={setFotos} />
           </div>
 
-          {error && <p className="text-sm font-semibold text-danger">{error}</p>}
+          {error && <InlineAlert tono="error">{error}</InlineAlert>}
 
           <Button
             tipo="submit"

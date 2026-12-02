@@ -4,9 +4,10 @@ import { useAuth } from '@/context/AuthContext.jsx'
 import { useToast } from '@/components/ui/Toast.jsx'
 import { mensajeError } from '@/lib/errores.js'
 import * as invitacionesRepo from '@/lib/data/invitaciones.repo.js'
+import AuthLayout from '@/components/layout/AuthLayout.jsx'
 import Button from '@/components/ui/Button.jsx'
+import InlineAlert from '@/components/ui/InlineAlert.jsx'
 import Input from '@/components/ui/Input.jsx'
-import Logo from '@/components/ui/Logo.jsx'
 
 function OpcionRol({ activo, titulo, texto, icono, onClick }) {
   return (
@@ -14,10 +15,10 @@ function OpcionRol({ activo, titulo, texto, icono, onClick }) {
       type="button"
       onClick={onClick}
       className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition ${
-        activo ? 'border-primary bg-primary-soft ring-2 ring-primary/20' : 'border-line bg-surface'
+        activo ? 'border-accent bg-accent-soft ring-2 ring-accent/20' : 'border-line bg-surface'
       }`}
     >
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-dark">
         {icono}
       </span>
       <span className="flex-1">
@@ -26,7 +27,7 @@ function OpcionRol({ activo, titulo, texto, icono, onClick }) {
       </span>
       <span
         className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${
-          activo ? 'border-primary bg-primary text-white' : 'border-line'
+          activo ? 'border-accent bg-accent text-white' : 'border-line'
         }`}
       >
         {activo && (
@@ -104,6 +105,7 @@ export default function Registro() {
   })
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [verPassword, setVerPassword] = useState(false)
 
   const [token, setToken] = useState('')
   const [invitacion, setInvitacion] = useState(null)
@@ -199,36 +201,37 @@ export default function Registro() {
   }
 
   return (
-    <div className="tema-admin mx-auto flex min-h-screen max-w-md flex-col px-6 pb-10 pt-12 lg:my-10 lg:min-h-0 lg:rounded-card lg:border lg:border-line lg:bg-surface lg:px-10 lg:py-10 lg:shadow-sm">
-      <Logo />
-      <p className="mt-2 text-center text-sm text-muted">
-        Conectando trabajo de confianza en tu barrio
-      </p>
-
-      <h1 className="mt-8 text-2xl font-extrabold">¡Te damos la bienvenida!</h1>
-      <p className="mt-1 text-muted">Elegí cómo querés usar la aplicación para comenzar</p>
-
+    <AuthLayout
+      titulo="¡Te damos la bienvenida!"
+      descripcion="Elegí cómo querés usar la aplicación para comenzar."
+      pie={
+        <>
+          ¿Ya tenés cuenta?{' '}
+          <Link to="/login" className="font-bold text-link hover:text-primary-dark">
+            Iniciá sesión
+          </Link>
+        </>
+      }
+    >
       {invitacion && (
-        <div className="mt-5 rounded-2xl border border-primary/30 bg-primary-soft p-4">
-          <p className="font-bold text-primary">Te invitaron a ser administrador</p>
-          <p className="mt-1 text-sm text-muted">
-            Creá tu cuenta con este acceso y vas a entrar al panel de administración de ChangAr.
-          </p>
-        </div>
+        <InlineAlert
+          tono="info"
+          titulo="Te invitaron a ser administrador"
+          className="mb-5"
+        >
+          Creá tu cuenta con este acceso y vas a entrar al panel de administración de ChangAr.
+        </InlineAlert>
       )}
 
       {invitacionInvalida && !invitacion && (
-        <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-          <p className="font-bold text-warning">Invitación no válida</p>
-          <p className="mt-1 text-sm text-muted">
-            El link venció, ya se usó o fue cancelado. Podés registrarte igual como cliente o
-            trabajador.
-          </p>
-        </div>
+        <InlineAlert tono="aviso" titulo="Invitación no válida" className="mb-5">
+          El link venció, ya se usó o fue cancelado. Podés registrarte igual como cliente o
+          trabajador.
+        </InlineAlert>
       )}
 
       {!invitacion && (
-        <div className="mt-5 space-y-3">
+        <div className="space-y-3">
           <OpcionRol
             activo={form.rol === 'cliente'}
             titulo="Busco un Profesional"
@@ -248,40 +251,72 @@ export default function Registro() {
 
       <form onSubmit={onSubmit} className="mt-6 space-y-4">
         <div className="grid grid-cols-2 gap-3">
-          <Input label="Nombre" name="nombre" value={form.nombre} onChange={campo('nombre')} placeholder="Valeria" />
-          <Input label="Apellido" name="apellido" value={form.apellido} onChange={campo('apellido')} placeholder="Fernández" />
+          <Input
+            label="Nombre"
+            name="nombre"
+            value={form.nombre}
+            onChange={campo('nombre')}
+            placeholder="Valeria"
+            autoComplete="given-name"
+            required
+          />
+          <Input
+            label="Apellido"
+            name="apellido"
+            value={form.apellido}
+            onChange={campo('apellido')}
+            placeholder="Fernández"
+            autoComplete="family-name"
+            required
+          />
         </div>
-        <Input label="Email" name="email" type="email" value={form.email} onChange={campo('email')} placeholder="valeria@email.com" />
         <Input
-          label="Número de Teléfono"
+          label="Email"
+          name="email"
+          type="email"
+          value={form.email}
+          onChange={campo('email')}
+          placeholder="valeria@email.com"
+          autoComplete="email"
+          required
+        />
+        <Input
+          label="Número de teléfono"
           name="telefono"
           value={form.telefono}
           onChange={campo('telefono')}
           placeholder="+54 11 5824-9102"
+          autoComplete="tel"
           required={!invitacion}
         />
         <Input
           label="Contraseña"
           name="password"
-          type="password"
+          type={verPassword ? 'text' : 'password'}
           value={form.password}
           onChange={campo('password')}
           placeholder="Mínimo 6 caracteres"
+          autoComplete="new-password"
+          ayuda="Usá al menos 6 caracteres."
+          required
+          accion={
+            <button
+              type="button"
+              onClick={() => setVerPassword((v) => !v)}
+              className="rounded-lg px-2 py-1 text-xs font-bold text-muted transition hover:bg-canvas hover:text-ink"
+              aria-label={verPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            >
+              {verPassword ? 'Ocultar' : 'Ver'}
+            </button>
+          }
         />
 
-        {error && <p className="text-sm font-semibold text-danger">{error}</p>}
+        {error && <InlineAlert tono="error">{error}</InlineAlert>}
 
-        <Button tipo="submit" className="w-full" disabled={enviando}>
-          {enviando ? 'Creando cuenta…' : 'Crear Cuenta'}
+        <Button tipo="submit" tamano="lg" className="w-full" cargando={enviando}>
+          {enviando ? 'Creando cuenta…' : 'Crear cuenta'}
         </Button>
       </form>
-
-      <p className="mt-6 text-center text-sm text-muted">
-        ¿Ya tenés cuenta?{' '}
-        <Link to="/login" className="font-bold text-primary hover:text-primary-dark">
-          Iniciá sesión
-        </Link>
-      </p>
-    </div>
+    </AuthLayout>
   )
 }

@@ -19,8 +19,8 @@ export default function TarjetaSolicitud({ solicitud, oficioNombre }) {
 
   return (
     <Link to={`/cliente/solicitudes/${solicitud.id}`} className="block">
-      <article className="flex gap-4 rounded-card border border-line bg-surface p-4 shadow-sm transition hover:border-primary/40">
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary-soft text-primary">
+      <article className="flex gap-4 rounded-card border border-line bg-surface p-4 shadow-card transition duration-200 hover:border-accent/40 hover:shadow-card-hover">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-accent-soft text-accent-dark">
           {solicitud.fotos?.[0]?.url ? (
             <img src={solicitud.fotos[0].url} alt="" className="h-full w-full object-cover" />
           ) : (
@@ -34,7 +34,7 @@ export default function TarjetaSolicitud({ solicitud, oficioNombre }) {
             <Badge estado={solicitud.estado} />
           </div>
 
-          <p className="mt-1 text-sm font-semibold text-primary">{oficioNombre}</p>
+          <p className="mt-1 text-sm font-semibold text-accent-dark">{oficioNombre}</p>
 
           {solicitud.estado === 'abierta' &&
             solicitud.trabajadorDestinoId &&
@@ -45,7 +45,7 @@ export default function TarjetaSolicitud({ solicitud, oficioNombre }) {
             )}
 
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-            <span className={cantidad > 0 ? 'font-semibold text-primary' : ''}>
+            <span className={cantidad > 0 ? 'font-semibold text-accent-dark' : ''}>
               {textoPropuestas}
             </span>
             <span aria-hidden="true">·</span>
