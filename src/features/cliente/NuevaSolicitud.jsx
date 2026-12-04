@@ -456,6 +456,8 @@ export default function NuevaSolicitud() {
                 setForm((f) => ({ ...f, subareaId: e.target.value }))
               }
               disabled={cargandoSubareas}
+              title={nombreEspecialidad || 'No especificar'}
+              resumen={form.subareaId ? nombreEspecialidad : ''}
               ayuda="Ayuda a que la solicitud llegue a profesionales con esa especialidad. Podés dejarla vacía."
             >
               <option value="">

@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import Badge from '@/components/ui/Badge.jsx'
 import Button from '@/components/ui/Button.jsx'
 import OficioPicker from './OficioPicker.jsx'
 
@@ -32,6 +33,11 @@ export default function EspecialidadesOficio({
                   className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas px-2.5 py-1 text-xs font-semibold text-ink"
                 >
                   {s.nombre}
+                  {s.estado === 'pendiente' && (
+                    <Badge estado="pendiente" className="px-2 py-0.5 text-[10px]">
+                      Pendiente
+                    </Badge>
+                  )}
                   <button
                     type="button"
                     onClick={() => onCambiar(ids.filter((id) => id !== s.id))}

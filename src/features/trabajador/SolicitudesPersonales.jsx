@@ -8,6 +8,7 @@ import { fechaRelativa, formatearPesos } from '@/lib/format.js'
 import Badge from '@/components/ui/Badge.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Card from '@/components/ui/Card.jsx'
+import EmptyState from '@/components/ui/EmptyState.jsx'
 import Input from '@/components/ui/Input.jsx'
 import Modal from '@/components/ui/Modal.jsx'
 import SectionHeader from '@/components/ui/SectionHeader.jsx'
@@ -118,20 +119,16 @@ export default function SolicitudesPersonales() {
       />
 
       {solicitudes.length === 0 ? (
-        <Card className="border-dashed bg-canvas/60">
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-dark">
-              <IconoBuzon />
-            </span>
-            <div>
-              <p className="font-bold text-ink">No tenés solicitudes directas por ahora</p>
-              <p className="mt-1 text-sm text-muted">
-                Cuando un cliente te elija desde tu perfil, la solicitud va a aparecer acá para
-                que puedas responder con tu presupuesto.
-              </p>
-            </div>
-          </div>
-        </Card>
+        <EmptyState
+          icono={<IconoBuzon />}
+          titulo="No tenés solicitudes directas por ahora"
+          descripcion="Cuando un cliente te elija desde tu perfil, la solicitud va a aparecer acá para que puedas responder con tu presupuesto. Mientras tanto, podés postularte a solicitudes abiertas."
+          accion={
+            <Button as={Link} to="/trabajador/explorar" variante="outline">
+              Explorar solicitudes
+            </Button>
+          }
+        />
       ) : (
         <>
           {pendientes.length > 0 && (

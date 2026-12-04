@@ -105,11 +105,12 @@ export default function PerfilTrabajador({ modo = 'edicion', onGuardado }) {
         setCatalogoOficios(catalogo)
         setSubareas(
           (misSubareas ?? [])
-            .filter((s) => s.estado === 'activo')
+            .filter((s) => s.estado === 'activo' || s.estado === 'pendiente')
             .map((s) => ({
               id: s.id,
               nombre: s.nombre,
               oficioId: s.oficioId,
+              estado: s.estado,
             })),
         )
         setRedes(redesGuardadas ?? {})
@@ -159,6 +160,7 @@ export default function PerfilTrabajador({ modo = 'edicion', onGuardado }) {
             id,
             nombre: opcion?.nombre ?? oficioCreado?.nombre ?? 'Especialidad',
             oficioId,
+            estado: opcion?.estado ?? oficioCreado?.estado ?? 'activo',
           }
         }),
       ]

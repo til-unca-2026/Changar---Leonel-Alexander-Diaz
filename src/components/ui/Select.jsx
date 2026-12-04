@@ -22,6 +22,7 @@ export default function Select({
   id,
   error,
   ayuda,
+  resumen,
   required = false,
   className = '',
   children,
@@ -66,6 +67,10 @@ export default function Select({
           <Chevron />
         </span>
       </div>
+
+      {resumen && (
+        <p className="mt-1.5 text-xs font-semibold text-accent-dark sm:hidden">{resumen}</p>
+      )}
 
       {ayuda && (
         <p id={ayudaId} className="mt-1.5 text-xs text-muted">

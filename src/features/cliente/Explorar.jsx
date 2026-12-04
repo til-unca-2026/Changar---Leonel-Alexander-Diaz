@@ -111,6 +111,9 @@ export default function Explorar() {
     )
   }
 
+  const especialidadSeleccionada =
+    subareas.find((s) => s.id === subareaId)?.nombre ?? ''
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -143,6 +146,9 @@ export default function Explorar() {
           </Select>
           <Select
             aria-label="Filtrar por especialidad"
+            className="min-w-0"
+            title={especialidadSeleccionada || 'Todas las especialidades'}
+            resumen={especialidadSeleccionada}
             value={subareaId}
             onChange={(e) => setSubareaId(e.target.value)}
             disabled={!oficioId || cargandoSubareas || subareas.length === 0}
