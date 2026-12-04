@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useOficios } from '@/hooks/useSolicitudes.js'
 import * as perfilesRepo from '@/lib/data/perfiles.repo.js'
+import * as subareasRepo from '@/lib/data/subareas.repo.js'
 import { aproximarCoordenadas } from '@/lib/geo.js'
 import Button from '@/components/ui/Button.jsx'
 import Card from '@/components/ui/Card.jsx'
@@ -24,6 +25,9 @@ export default function Explorar() {
   const oficios = useOficios()
   const [query, setQuery] = useState('')
   const [oficioId, setOficioId] = useState('')
+  const [subareaId, setSubareaId] = useState('')
+  const [subareas, setSubareas] = useState([])
+  const [cargandoSubareas, setCargandoSubareas] = useState(false)
   const [zona, setZona] = useState('')
   const [minRating, setMinRating] = useState(0)
   const [cerca, setCerca] = useState(null)
@@ -35,12 +39,31 @@ export default function Explorar() {
 
   useEffect(() => {
     let activo = true
+    if (!oficioId) {
+      setSubareas([])
+      setCargandoSubareas(false)
+      return undefined
+    }
+    setCargandoSubareas(true)
+    subareasRepo
+      .listarVisibles(oficioId)
+      .then((lista) => activo && setSubareas(lista))
+      .catch(() => activo && setSubareas([]))
+      .finally(() => activo && setCargandoSubareas(false))
+    return () => {
+      activo = false
+    }
+  }, [oficioId])
+
+  useEffect(() => {
+    let activo = true
     setCargando(true)
     const timer = setTimeout(() => {
       perfilesRepo
         .buscarTrabajadores({
           query,
           oficioId,
+          subareaId,
           zona,
           minRating,
           lat: cerca?.lat ?? null,
@@ -55,7 +78,7 @@ export default function Explorar() {
       activo = false
       clearTimeout(timer)
     }
-  }, [query, oficioId, zona, minRating, cerca, radioKm])
+  }, [query, oficioId, subareaId, zona, minRating, cerca, radioKm])
 
   function alternarCerca() {
     if (cerca) {
@@ -97,21 +120,45 @@ export default function Explorar() {
 
       <Card className="space-y-3">
         <Input
-          aria-label="Buscar profesionales por nombre, oficio o zona"
-          placeholder="Buscar por nombre, oficio o zona…"
+          aria-label="Buscar profesionales por nombre, oficio, especialidad o zona"
+          placeholder="Buscar por nombre, oficio, especialidad o zona…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Select
             aria-label="Filtrar por oficio"
             value={oficioId}
-            onChange={(e) => setOficioId(e.target.value)}
+            onChange={(e) => {
+              setOficioId(e.target.value)
+              setSubareaId('')
+            }}
           >
             <option value="">Todos los oficios</option>
             {oficios.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.nombre}
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label="Filtrar por especialidad"
+            value={subareaId}
+            onChange={(e) => setSubareaId(e.target.value)}
+            disabled={!oficioId || cargandoSubareas || subareas.length === 0}
+          >
+            <option value="">
+              {!oficioId
+                ? 'Elegí un oficio primero'
+                : cargandoSubareas
+                  ? 'Cargando especialidades…'
+                  : subareas.length === 0
+                    ? 'Sin especialidades'
+                    : 'Todas las especialidades'}
+            </option>
+            {subareas.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.nombre}
               </option>
             ))}
           </Select>
@@ -167,7 +214,7 @@ export default function Explorar() {
       </Card>
 
       {cargando ? (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <SkeletonCard />
           <SkeletonCard />
           <SkeletonCard />
@@ -176,16 +223,21 @@ export default function Explorar() {
         <EmptyState
           icono={<IconoBuscar />}
           titulo="No encontramos profesionales"
-          descripcion="Probá con otros filtros o ampliá la zona. Solo mostramos perfiles completos."
+          descripcion="Probá con otros filtros, otra especialidad o ampliá la zona. Solo mostramos perfiles completos."
         />
       ) : (
         <>
           <p className="text-sm font-semibold text-muted">
             {resultados.length} {resultados.length === 1 ? 'profesional encontrado' : 'profesionales encontrados'}
           </p>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {resultados.map((p) => (
-              <TarjetaProfesional key={p.id} perfil={p} oficioFiltro={oficioId} />
+              <TarjetaProfesional
+                key={p.id}
+                perfil={p}
+                oficioFiltro={oficioId}
+                subareaFiltro={subareaId}
+              />
             ))}
           </div>
         </>

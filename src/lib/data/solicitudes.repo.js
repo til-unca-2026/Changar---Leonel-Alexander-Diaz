@@ -9,7 +9,8 @@ import { subirFotoSolicitud, urlPublica } from './almacenamiento.js'
 const BUCKET = 'solicitud-fotos'
 
 const SELECT =
-  '*, oficios(nombre), solicitud_fotos(storage_path), ' +
+  '*, oficios(nombre), subarea:oficio_subareas!solicitudes_subarea_id_fkey(nombre), ' +
+  'solicitud_fotos(storage_path), ' +
   'cliente:perfiles!solicitudes_cliente_id_fkey(id, nombre, apellido, avatar_path, activo, baneado_hasta), ' +
   'propuestas(estado, trabajador:perfiles!propuestas_trabajador_id_fkey(activo, baneado_hasta))'
 
@@ -36,6 +37,8 @@ function mapear(s) {
     trabajadorDestinoId: s.trabajador_destino_id,
     oficioId: s.oficio_id,
     oficioNombre: s.oficios?.nombre ?? '',
+    subareaId: s.subarea_id ?? null,
+    subareaNombre: s.subarea?.nombre ?? '',
     titulo: s.titulo,
     descripcion: s.descripcion,
     ubicacion: s.ubicacion,
@@ -58,6 +61,7 @@ function mapear(s) {
 export async function crear({
   clienteId,
   oficioId,
+  subareaId = null,
   titulo,
   descripcion,
   ubicacion,
@@ -72,6 +76,7 @@ export async function crear({
     .insert({
       cliente_id: clienteId,
       oficio_id: oficioId,
+      subarea_id: subareaId || null,
       trabajador_destino_id: trabajadorDestinoId,
       titulo: titulo.trim(),
       descripcion: descripcion.trim(),
@@ -144,7 +149,7 @@ export async function listarPersonales(trabajadorId) {
   const { data, error } = await supabase
     .from('solicitudes')
     .select(
-      '*, oficios(nombre), perfiles!solicitudes_cliente_id_fkey(id, nombre, apellido, avatar_path, activo, baneado_hasta), propuestas(id, estado, presupuesto, trabajador_id, created_at)',
+      '*, oficios(nombre), subarea:oficio_subareas!solicitudes_subarea_id_fkey(nombre), perfiles!solicitudes_cliente_id_fkey(id, nombre, apellido, avatar_path, activo, baneado_hasta), propuestas(id, estado, presupuesto, trabajador_id, created_at)',
     )
     .eq('trabajador_destino_id', trabajadorId)
     .eq('estado', 'abierta')
@@ -160,6 +165,8 @@ export async function listarPersonales(trabajadorId) {
       ubicacion: s.ubicacion,
       presupuestoMax: s.presupuesto_max,
       oficioNombre: s.oficios?.nombre ?? '',
+      subareaId: s.subarea_id ?? null,
+      subareaNombre: s.subarea?.nombre ?? '',
       cliente: mapearCliente(s.perfiles),
       clienteNombre: `${s.perfiles?.nombre ?? ''} ${s.perfiles?.apellido ?? ''}`.trim(),
       createdAt: s.created_at,

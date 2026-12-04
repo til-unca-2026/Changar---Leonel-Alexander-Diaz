@@ -112,7 +112,7 @@ export default function Dashboard() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           etiqueta="Propuestas enviadas"
           valor={propuestas.length}
@@ -142,7 +142,7 @@ export default function Dashboard() {
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           {completitud && (
             <Card className={completitud.completo ? 'border-success/20 bg-green-50/40' : ''}>

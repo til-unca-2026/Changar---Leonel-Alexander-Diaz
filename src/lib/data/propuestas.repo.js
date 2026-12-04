@@ -21,7 +21,7 @@ export async function listarPorTrabajador(trabajadorId) {
   const { data, error } = await supabase
     .from('propuestas')
     .select(
-      'id, solicitud_id, descripcion, presupuesto, estado, created_at, solicitudes(titulo, ubicacion, estado, oficios(nombre), cliente:perfiles!solicitudes_cliente_id_fkey(activo, baneado_hasta))',
+      'id, solicitud_id, descripcion, presupuesto, estado, created_at, solicitudes(titulo, ubicacion, estado, oficios(nombre), subarea:oficio_subareas!solicitudes_subarea_id_fkey(nombre), cliente:perfiles!solicitudes_cliente_id_fkey(nombre, apellido, avatar_path, activo, baneado_hasta))',
     )
     .eq('trabajador_id', trabajadorId)
     .order('created_at', { ascending: false })
@@ -41,6 +41,12 @@ export async function listarPorTrabajador(trabajadorId) {
       solicitudUbicacion: p.solicitudes?.ubicacion ?? '',
       solicitudEstado: p.solicitudes?.estado ?? '',
       oficioNombre: p.solicitudes?.oficios?.nombre ?? '',
+      solicitudSubareaNombre: p.solicitudes?.subarea?.nombre ?? '',
+      clienteNombre: p.solicitudes?.cliente?.nombre ?? '',
+      clienteApellido: p.solicitudes?.cliente?.apellido ?? '',
+      clienteAvatar: p.solicitudes?.cliente?.avatar_path
+        ? urlPublica('avatares', p.solicitudes.cliente.avatar_path)
+        : null,
     }))
 }
 

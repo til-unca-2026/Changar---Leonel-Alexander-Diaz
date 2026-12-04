@@ -5,6 +5,7 @@ import { useToast } from '@/components/ui/Toast.jsx'
 import * as solicitudesRepo from '@/lib/data/solicitudes.repo.js'
 import * as perfilClienteRepo from '@/lib/data/perfilCliente.repo.js'
 import * as perfilesRepo from '@/lib/data/perfiles.repo.js'
+import * as subareasRepo from '@/lib/data/subareas.repo.js'
 import { mensajeError } from '@/lib/errores.js'
 import { formatearPesos } from '@/lib/format.js'
 import { mismaZona } from '@/lib/geo.js'
@@ -17,10 +18,12 @@ import FileDrop from '@/components/ui/FileDrop.jsx'
 import InlineAlert from '@/components/ui/InlineAlert.jsx'
 import Input from '@/components/ui/Input.jsx'
 import PageHeader from '@/components/ui/PageHeader.jsx'
+import Select from '@/components/ui/Select.jsx'
 import Textarea from '@/components/ui/Textarea.jsx'
 
 const VACIO = {
   oficioId: '',
+  subareaId: '',
   titulo: '',
   descripcion: '',
   ubicacion: '',
@@ -29,11 +32,21 @@ const VACIO = {
   presupuestoMax: '',
 }
 
-function TarjetaPreview({ nombreOficio, form, fotos, avisoZona, zonaPerfil }) {
+function TarjetaPreview({
+  nombreOficio,
+  nombreEspecialidad,
+  form,
+  fotos,
+  avisoZona,
+  zonaPerfil,
+}) {
   return (
     <Card>
       <p className="text-sm font-semibold text-accent-dark">
         {nombreOficio || 'Oficio sin elegir'}
+        {nombreEspecialidad && (
+          <span className="font-normal text-muted"> · {nombreEspecialidad}</span>
+        )}
       </p>
       <h2 className="mt-1 text-xl font-extrabold">
         {form.titulo || 'Título de la solicitud'}
@@ -90,10 +103,13 @@ export default function NuevaSolicitud() {
   const [params] = useSearchParams()
   const trabajadorParam = params.get('trabajador')
   const oficioParam = params.get('oficio')
+  const subareaParam = params.get('subarea')
 
   const [paso, setPaso] = useState('form')
   const [form, setForm] = useState(VACIO)
   const [nombreOficio, setNombreOficio] = useState('')
+  const [opcionesSubareas, setOpcionesSubareas] = useState([])
+  const [cargandoSubareas, setCargandoSubareas] = useState(false)
   const [zonaPerfil, setZonaPerfil] = useState(null)
   const [fotos, setFotos] = useState([])
   const [error, setError] = useState('')
@@ -103,6 +119,8 @@ export default function NuevaSolicitud() {
   const [cargandoDestino, setCargandoDestino] = useState(Boolean(trabajadorParam))
 
   const esPersonal = Boolean(trabajadorParam)
+  const nombreEspecialidad =
+    opcionesSubareas.find((s) => s.id === form.subareaId)?.nombre ?? ''
   const avisoZona = Boolean(
     zonaPerfil?.texto &&
       form.ubicacion &&
@@ -175,12 +193,44 @@ export default function NuevaSolicitud() {
     }
   }, [trabajadorParam, oficioParam])
 
+  // Carga las especialidades del oficio elegido. Si la URL trae una, se
+  // selecciona solo cuando pertenece a ese oficio.
+  useEffect(() => {
+    if (!form.oficioId) {
+      setOpcionesSubareas([])
+      setCargandoSubareas(false)
+      return undefined
+    }
+
+    let activo = true
+    setCargandoSubareas(true)
+    subareasRepo
+      .listarVisibles(form.oficioId)
+      .then((lista) => {
+        if (!activo) return
+        setOpcionesSubareas(lista)
+        setForm((f) => {
+          if (f.subareaId && lista.some((s) => s.id === f.subareaId)) return f
+          if (!f.subareaId && subareaParam && lista.some((s) => s.id === subareaParam)) {
+            return { ...f, subareaId: subareaParam }
+          }
+          return f.subareaId ? { ...f, subareaId: '' } : f
+        })
+      })
+      .catch(() => activo && setOpcionesSubareas([]))
+      .finally(() => activo && setCargandoSubareas(false))
+
+    return () => {
+      activo = false
+    }
+  }, [form.oficioId, subareaParam])
+
   function campo(nombre) {
     return (e) => setForm((f) => ({ ...f, [nombre]: e.target.value }))
   }
 
   function cambiarOficio(id, oficio) {
-    setForm((f) => ({ ...f, oficioId: id }))
+    setForm((f) => ({ ...f, oficioId: id, subareaId: '' }))
     setNombreOficio(oficio?.nombre ?? '')
   }
 
@@ -211,6 +261,7 @@ export default function NuevaSolicitud() {
       await solicitudesRepo.crear({
         clienteId: usuario.id,
         oficioId: form.oficioId,
+        subareaId: form.subareaId || null,
         oficioNombre: nombreOficio,
         titulo: form.titulo,
         descripcion: form.descripcion,
@@ -258,6 +309,7 @@ export default function NuevaSolicitud() {
 
         <TarjetaPreview
           nombreOficio={nombreOficio}
+          nombreEspecialidad={nombreEspecialidad}
           form={form}
           fotos={fotos}
           avisoZona={avisoZona}
@@ -268,7 +320,13 @@ export default function NuevaSolicitud() {
 
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button className="w-full sm:flex-1" onClick={confirmar} disabled={enviando}>
-            {enviando ? 'Publicando…' : 'Confirmar publicación'}
+            {enviando
+              ? destino
+                ? 'Enviando…'
+                : 'Publicando…'
+              : destino
+                ? 'Confirmar envío'
+                : 'Confirmar publicación'}
           </Button>
           <Button
             variante="outline"
@@ -308,7 +366,7 @@ export default function NuevaSolicitud() {
         </Card>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
         <form onSubmit={irAPreview} className="space-y-4">
           <div>
             <OficioPicker
@@ -337,6 +395,28 @@ export default function NuevaSolicitud() {
               </p>
             )}
           </div>
+
+          {form.oficioId && (cargandoSubareas || opcionesSubareas.length > 0) && (
+            <Select
+              label="Especialidad (opcional)"
+              name="subareaId"
+              value={form.subareaId}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, subareaId: e.target.value }))
+              }
+              disabled={cargandoSubareas}
+              ayuda="Ayuda a que la solicitud llegue a profesionales con esa especialidad. Podés dejarla vacía."
+            >
+              <option value="">
+                {cargandoSubareas ? 'Cargando especialidades…' : 'No especificar'}
+              </option>
+              {opcionesSubareas.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.nombre}
+                </option>
+              ))}
+            </Select>
+          )}
 
           <Input
             label="Título"
@@ -417,6 +497,7 @@ export default function NuevaSolicitud() {
           </p>
           <TarjetaPreview
             nombreOficio={nombreOficio}
+            nombreEspecialidad={nombreEspecialidad}
             form={form}
             fotos={fotos}
             avisoZona={avisoZona}

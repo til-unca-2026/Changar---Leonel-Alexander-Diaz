@@ -34,7 +34,12 @@ export default function TarjetaSolicitud({ solicitud, oficioNombre }) {
             <Badge estado={solicitud.estado} />
           </div>
 
-          <p className="mt-1 text-sm font-semibold text-accent-dark">{oficioNombre}</p>
+          <p className="mt-1 text-sm font-semibold text-accent-dark">
+            {oficioNombre}
+            {solicitud.subareaNombre && (
+              <span className="font-normal text-muted"> · {solicitud.subareaNombre}</span>
+            )}
+          </p>
 
           {solicitud.estado === 'abierta' &&
             solicitud.trabajadorDestinoId &&

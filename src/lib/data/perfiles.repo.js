@@ -211,6 +211,7 @@ export async function oficiosDe(trabajadorId) {
 export async function buscarTrabajadores({
   query,
   oficioId,
+  subareaId,
   zona,
   minRating,
   lat,
@@ -220,6 +221,7 @@ export async function buscarTrabajadores({
   const { data, error } = await supabase.rpc('buscar_trabajadores', {
     p_query: query?.trim() || null,
     p_oficio_id: oficioId || null,
+    p_subarea_id: subareaId || null,
     p_zona: zona?.trim() || null,
     p_min_rating: minRating || 0,
     p_lat: lat ?? null,
@@ -241,6 +243,7 @@ export async function buscarTrabajadores({
     radioKm: p.radio_km ?? 10,
     distanciaKm: p.distancia_km ?? null,
     oficios: p.oficios ?? [],
+    subareas: p.subareas ?? [],
     totalValoraciones: p.total_valoraciones ?? 0,
     promedio: p.promedio ?? 0,
     bajas: p.bajas ?? 0,

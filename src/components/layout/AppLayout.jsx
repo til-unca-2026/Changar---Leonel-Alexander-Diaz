@@ -68,7 +68,7 @@ const NAV_POR_ROL = {
       { a: '/cliente', icono: 'inicio', texto: 'Inicio' },
       { a: '/cliente/solicitudes', icono: 'solicitudes', texto: 'Solicitudes' },
       { a: '/cliente/solicitudes/nueva', icono: 'publicar', texto: 'Publicar', destacado: true },
-      { a: '/cliente/contrataciones', icono: 'contrataciones', texto: 'Contrataciones' },
+      { a: '/cliente/contrataciones', icono: 'contrataciones', texto: 'Trabajos' },
       { a: '/cliente/explorar', icono: 'explorar', texto: 'Explorar' },
     ],
     extra: [],
@@ -89,7 +89,7 @@ const NAV_POR_ROL = {
       { a: '/trabajador', icono: 'inicio', texto: 'Inicio' },
       { a: '/trabajador/explorar', icono: 'explorar', texto: 'Explorar' },
       { a: '/trabajador/propuestas', icono: 'propuestas', texto: 'Propuestas' },
-      { a: '/trabajador/contrataciones', icono: 'contrataciones', texto: 'Contrataciones' },
+      { a: '/trabajador/contrataciones', icono: 'contrataciones', texto: 'Trabajos' },
       { a: '/trabajador/perfil', icono: 'perfil', texto: 'Mi perfil' },
     ],
     extra: [],
@@ -305,7 +305,7 @@ export default function AppLayout() {
                   onClick={() => setMasAbierto(true)}
                   aria-haspopup="dialog"
                   aria-expanded={masAbierto}
-                  className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-semibold transition-colors ${
+                  className={`flex min-w-0 flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-semibold transition-colors ${
                     masActivo ? 'text-accent-dark' : 'text-muted'
                   }`}
                 >
@@ -321,7 +321,7 @@ export default function AppLayout() {
                 to={item.a}
                 end
                 className={({ isActive }) =>
-                  `flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-semibold transition-colors ${
+                  `flex min-w-0 flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-semibold transition-colors ${
                     item.destacado || isActive ? 'text-accent-dark' : 'text-muted'
                   }`
                 }
@@ -333,7 +333,9 @@ export default function AppLayout() {
                 ) : (
                   <Icono d={ICONOS[item.icono]} className="h-6 w-6" />
                 )}
-                <span className={item.destacado ? '-mt-0.5' : ''}>{item.texto}</span>
+                <span className={`w-full truncate text-center ${item.destacado ? '-mt-0.5' : ''}`}>
+                  {item.texto}
+                </span>
               </NavLink>
             )
           })}

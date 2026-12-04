@@ -5,7 +5,11 @@ import InsigniaReputacion from '@/components/InsigniaReputacion.jsx'
 import Button from '@/components/ui/Button.jsx'
 import Card from '@/components/ui/Card.jsx'
 
-export default function TarjetaProfesional({ perfil, oficioFiltro = '' }) {
+export default function TarjetaProfesional({
+  perfil,
+  oficioFiltro = '',
+  subareaFiltro = '',
+}) {
   const datos = {
     total: perfil.totalValoraciones,
     promedio: perfil.promedio,
@@ -13,9 +17,15 @@ export default function TarjetaProfesional({ perfil, oficioFiltro = '' }) {
     reportes: perfil.reportes,
   }
 
+  const especialidades = [...(perfil.subareas ?? [])].sort(
+    (a, b) => Number(b.id === subareaFiltro) - Number(a.id === subareaFiltro),
+  )
+  const especialidadesVisibles = especialidades.slice(0, 4)
+
   const urlSolicitud =
     `/cliente/solicitudes/nueva?trabajador=${perfil.id}` +
-    (oficioFiltro ? `&oficio=${oficioFiltro}` : '')
+    (oficioFiltro ? `&oficio=${oficioFiltro}` : '') +
+    (subareaFiltro ? `&subarea=${subareaFiltro}` : '')
 
   return (
     <Card className="flex h-full flex-col">
@@ -57,6 +67,31 @@ export default function TarjetaProfesional({ perfil, oficioFiltro = '' }) {
               {oficio}
             </span>
           ))}
+        </div>
+      )}
+
+      {especialidadesVisibles.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-bold uppercase tracking-wide text-muted">
+            Especialidades
+          </span>
+          {especialidadesVisibles.map((s) => (
+            <span
+              key={s.id}
+              className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                s.id === subareaFiltro
+                  ? 'border-accent/40 bg-accent-soft text-accent-dark'
+                  : 'border-line bg-canvas text-ink'
+              }`}
+            >
+              {s.nombre}
+            </span>
+          ))}
+          {especialidades.length > especialidadesVisibles.length && (
+            <span className="text-[11px] font-semibold text-muted">
+              +{especialidades.length - especialidadesVisibles.length}
+            </span>
+          )}
         </div>
       )}
 

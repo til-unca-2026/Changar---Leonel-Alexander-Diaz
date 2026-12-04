@@ -92,7 +92,7 @@ export default function Explorar() {
       </div>
 
       {cargando ? (
-        <div className="grid gap-3 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
           <SkeletonCard />
           <SkeletonCard />
         </div>
@@ -120,7 +120,7 @@ export default function Explorar() {
           }
         />
       ) : (
-        <div className="grid gap-3 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
           {filtradas.map((s) => (
             <TarjetaOferta key={s.id} solicitud={s} />
           ))}

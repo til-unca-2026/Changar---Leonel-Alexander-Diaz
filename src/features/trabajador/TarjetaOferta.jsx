@@ -47,7 +47,12 @@ export default function TarjetaOferta({ solicitud }) {
             <h3 className="truncate font-bold text-ink">{solicitud.titulo}</h3>
             <Badge estado={solicitud.estado} />
           </div>
-          <p className="mt-0.5 text-sm font-semibold text-accent-dark">{solicitud.oficioNombre}</p>
+          <p className="mt-0.5 text-sm font-semibold text-accent-dark">
+            {solicitud.oficioNombre}
+            {solicitud.subareaNombre && (
+              <span className="font-normal text-muted"> · {solicitud.subareaNombre}</span>
+            )}
+          </p>
           <p className="mt-1 line-clamp-2 text-sm text-muted">{solicitud.descripcion}</p>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
             {postulantes !== null && (

@@ -17,6 +17,7 @@ import Input from '@/components/ui/Input.jsx'
 import PageHeader from '@/components/ui/PageHeader.jsx'
 import { SkeletonCard } from '@/components/ui/Skeleton.jsx'
 import Textarea from '@/components/ui/Textarea.jsx'
+import EspecialidadesOficio from '@/features/oficios/EspecialidadesOficio.jsx'
 import OficioPicker from '@/features/oficios/OficioPicker.jsx'
 import EditorRedes from '@/features/perfiles/EditorRedes.jsx'
 import AvatarUploader from './AvatarUploader.jsx'
@@ -324,7 +325,12 @@ export default function PerfilTrabajador({ modo = 'edicion', onGuardado }) {
           <Card className="space-y-4">
             <div>
               <h2 className="mb-3 font-bold">Oficios</h2>
-              <OficioPicker value={oficios} onChange={cambiarOficios} multiple />
+              <OficioPicker
+                value={oficios}
+                onChange={cambiarOficios}
+                multiple
+                opciones={catalogoOficios}
+              />
             </div>
 
             {oficios.length > 0 && (
@@ -332,33 +338,28 @@ export default function PerfilTrabajador({ modo = 'edicion', onGuardado }) {
                 <div>
                   <h2 className="font-bold">Especialidades (opcional)</h2>
                   <p className="mt-1 text-xs text-muted">
-                    Contá qué subáreas de cada oficio hacés. Podés proponer una nueva: quedará
-                    pendiente de aprobación.
+                    Elegí qué hacés dentro de cada oficio. Mejora tu posición en las búsquedas y
+                    le da más contexto al cliente. Podés proponer una nueva: quedará pendiente de
+                    aprobación.
                   </p>
                 </div>
 
                 {oficios.map((oficioId) => {
                   const nombreOficio =
                     catalogoOficios.find((o) => o.id === oficioId)?.nombre ?? 'Oficio'
-                  const ids = subareas
-                    .filter((s) => s.oficioId === oficioId)
-                    .map((s) => s.id)
+                  const seleccionadas = subareas.filter((s) => s.oficioId === oficioId)
                   return (
-                    <div key={oficioId} className="rounded-xl bg-canvas p-3">
-                      <p className="mb-2 text-sm font-bold text-ink">{nombreOficio}</p>
-                      <OficioPicker
-                        multiple
-                        value={ids}
-                        onChange={(nuevosIds, oficioCreado) =>
-                          cambiarSubareas(oficioId, nuevosIds, oficioCreado)
-                        }
-                        opciones={opcionesSubareas[oficioId] ?? []}
-                        crear={(nombre) => crearSubarea(oficioId, nombre)}
-                        seleccionarAlCrear={false}
-                        placeholder="Buscar o proponer una especialidad…"
-                        ayuda="Las que propongas quedan pendientes: podés usarlas cuando el admin las apruebe."
-                      />
-                    </div>
+                    <EspecialidadesOficio
+                      key={oficioId}
+                      oficioId={oficioId}
+                      nombreOficio={nombreOficio}
+                      seleccionadas={seleccionadas}
+                      opciones={opcionesSubareas[oficioId] ?? []}
+                      onCambiar={(nuevosIds, oficioCreado) =>
+                        cambiarSubareas(oficioId, nuevosIds, oficioCreado)
+                      }
+                      onCrear={(nombre) => crearSubarea(oficioId, nombre)}
+                    />
                   )
                 })}
               </div>

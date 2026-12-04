@@ -139,18 +139,21 @@ export default function DetalleSolicitud() {
     Boolean(propuestaPendiente) &&
     solicitud.presupuestoMax != null &&
     Number(propuestaPendiente.presupuesto) > Number(solicitud.presupuestoMax)
+  const oficioConEspecialidad = [solicitud.oficioNombre, solicitud.subareaNombre]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
         titulo="Detalle de la solicitud"
-        descripcion={solicitud.oficioNombre}
+        descripcion={oficioConEspecialidad}
         volver="/cliente/solicitudes"
       />
 
       <Card>
         <div className="flex items-start justify-between gap-3">
-          <p className="text-sm font-semibold text-accent-dark">{solicitud.oficioNombre}</p>
+          <p className="text-sm font-semibold text-accent-dark">{oficioConEspecialidad}</p>
           <Badge estado={solicitud.estado} />
         </div>
         <h2 className="mt-1 text-xl font-extrabold">{solicitud.titulo}</h2>
