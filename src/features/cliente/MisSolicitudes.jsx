@@ -4,6 +4,7 @@ import { useAuth } from '@/context/AuthContext.jsx'
 import { useSolicitudesCliente } from '@/hooks/useSolicitudes.js'
 import * as contratacionesRepo from '@/lib/data/contrataciones.repo.js'
 import Button from '@/components/ui/Button.jsx'
+import Card from '@/components/ui/Card.jsx'
 import EmptyState from '@/components/ui/EmptyState.jsx'
 import PageHeader from '@/components/ui/PageHeader.jsx'
 import SectionHeader from '@/components/ui/SectionHeader.jsx'
@@ -51,6 +52,8 @@ export default function MisSolicitudes() {
     if (pa !== pb) return pb - pa
     return new Date(b.createdAt) - new Date(a.createdAt)
   })
+  const directas = ordenadas.filter((s) => Boolean(s.trabajadorDestinoId))
+  const publicadas = ordenadas.filter((s) => !s.trabajadorDestinoId)
 
   return (
     <div className="space-y-6">
@@ -84,38 +87,82 @@ export default function MisSolicitudes() {
         </section>
       )}
 
-      <section>
-        <SectionHeader
-          titulo="Solicitudes publicadas"
-          descripcion="Todas las publicaciones y su estado actual."
-          className="mb-3"
-        />
-
-        {cargando ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            <SkeletonCard />
-            <SkeletonCard />
-            <SkeletonCard />
-          </div>
-        ) : ordenadas.length === 0 ? (
-          <EmptyState
-            icono={<IconoPlus />}
-            titulo="Todavía no publicaste ninguna solicitud"
-            descripcion="Publicá tu primera solicitud para empezar a recibir propuestas de profesionales de tu zona."
-            accion={
-              <Button as={Link} to="/cliente/solicitudes/nueva" icono={<IconoPlus />}>
-                Publicar solicitud
-              </Button>
-            }
+      {cargando ? (
+        <section>
+          <SectionHeader
+            titulo="Tus solicitudes"
+            descripcion="Publicaciones y solicitudes directas."
+            className="mb-3"
           />
-        ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {ordenadas.map((s) => (
-              <TarjetaSolicitud key={s.id} solicitud={s} oficioNombre={s.oficioNombre} />
-            ))}
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
           </div>
-        )}
-      </section>
+        </section>
+      ) : ordenadas.length === 0 ? (
+        <EmptyState
+          icono={<IconoPlus />}
+          titulo="Todavía no creaste ninguna solicitud"
+          descripcion="Publicá una solicitud para recibir propuestas o enviá una directa desde el perfil de un profesional."
+          accion={
+            <Button as={Link} to="/cliente/solicitudes/nueva" icono={<IconoPlus />}>
+              Nueva solicitud
+            </Button>
+          }
+        />
+      ) : (
+        <>
+          {directas.length > 0 && (
+            <section>
+              <SectionHeader
+                titulo="Solicitudes directas"
+                descripcion="Enviadas a un profesional en particular."
+                accion={
+                  <span className="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-bold text-primary-dark">
+                    {directas.length}
+                  </span>
+                }
+                className="mb-3"
+              />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {directas.map((s) => (
+                  <TarjetaSolicitud key={s.id} solicitud={s} oficioNombre={s.oficioNombre} />
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section>
+            <SectionHeader
+              titulo="Solicitudes publicadas"
+              descripcion="Publicaciones abiertas al feed general."
+              accion={
+                <span className="rounded-full bg-canvas px-2.5 py-1 text-xs font-bold text-muted">
+                  {publicadas.length}
+                </span>
+              }
+              className="mb-3"
+            />
+
+            {publicadas.length === 0 ? (
+              <Card className="py-8 text-center">
+                <p className="font-semibold text-ink">No tenés solicitudes publicadas</p>
+                <p className="mt-1 text-sm text-muted">
+                  Podés publicar una nueva o enviar una solicitud directa desde el perfil de un
+                  profesional.
+                </p>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {publicadas.map((s) => (
+                  <TarjetaSolicitud key={s.id} solicitud={s} oficioNombre={s.oficioNombre} />
+                ))}
+              </div>
+            )}
+          </section>
+        </>
+      )}
     </div>
   )
 }

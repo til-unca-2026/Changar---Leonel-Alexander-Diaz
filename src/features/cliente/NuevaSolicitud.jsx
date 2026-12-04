@@ -39,34 +39,83 @@ function TarjetaPreview({
   fotos,
   avisoZona,
   zonaPerfil,
+  destino,
+  mostrarMapa = false,
 }) {
+  const nombreDestino = [destino?.nombre, destino?.apellido].filter(Boolean).join(' ')
+  const tieneUbicacion = form.latitud != null && form.longitud != null
+
   return (
     <Card>
-      <p className="text-sm font-semibold text-accent-dark">
-        {nombreOficio || 'Oficio sin elegir'}
-        {nombreEspecialidad && (
-          <span className="font-normal text-muted"> · {nombreEspecialidad}</span>
-        )}
-      </p>
-      <h2 className="mt-1 text-xl font-extrabold">
+      {destino && (
+        <div className="mb-4 flex items-center gap-3 rounded-xl border border-primary/20 bg-primary-soft p-3">
+          <Avatar usuario={destino} tamano="md" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-primary-dark">
+              Solicitud directa para
+            </p>
+            <p className="truncate font-bold text-ink">{nombreDestino || 'Profesional'}</p>
+            <p className="text-xs text-muted">Solo esta persona va a recibir la solicitud.</p>
+          </div>
+        </div>
+      )}
+
+      <div className="rounded-2xl border border-accent/20 bg-accent-soft/70 p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-muted">
+              Oficio requerido
+            </p>
+            <p className="mt-1 text-lg font-extrabold text-accent-dark">
+              {nombreOficio || 'Oficio sin elegir'}
+            </p>
+          </div>
+          <span className="rounded-full bg-surface px-3 py-1 text-xs font-bold text-accent-dark shadow-sm">
+            {nombreEspecialidad || 'Sin especialidad'}
+          </span>
+        </div>
+        <p className="mt-3 text-xs text-muted">
+          {destino
+            ? `Solo ${nombreDestino || 'este profesional'} verá esta solicitud.`
+            : 'Se publicará para profesionales de la zona.'}
+        </p>
+      </div>
+
+      <h2 className="mt-4 text-xl font-extrabold">
         {form.titulo || 'Título de la solicitud'}
       </h2>
       <p className="mt-3 whitespace-pre-line text-ink">
         {form.descripcion || 'La descripción va a aparecer acá.'}
       </p>
 
-      <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
-        <div className="flex justify-between gap-4">
-          <dt className="text-muted">Ubicación</dt>
-          <dd className="font-semibold text-ink">{form.ubicacion || 'Sin definir'}</dd>
+      <dl className="mt-4 grid gap-3 rounded-xl border border-line bg-canvas/60 p-3 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="text-[11px] font-bold uppercase tracking-wide text-muted">Zona / área</dt>
+          <dd className="mt-1 font-semibold text-ink">{form.ubicacion || 'Sin definir'}</dd>
         </div>
-        <div className="flex justify-between gap-4">
-          <dt className="text-muted">Presupuesto máximo</dt>
-          <dd className="font-semibold text-ink">
+        <div>
+          <dt className="text-[11px] font-bold uppercase tracking-wide text-muted">
+            Presupuesto máximo
+          </dt>
+          <dd className="mt-1 font-semibold text-ink">
             {formatearPesos(form.presupuestoMax || null)}
           </dd>
         </div>
       </dl>
+
+      {mostrarMapa && tieneUbicacion && (
+        <div className="mt-4">
+          <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted">
+            Área elegida
+          </p>
+          <MapaUbicacion
+            label="Zona de la solicitud"
+            valor={{ texto: form.ubicacion, lat: form.latitud, lng: form.longitud }}
+            soloLectura
+            altura="h-44"
+          />
+        </div>
+      )}
 
       {avisoZona && (
         <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-warning">
@@ -314,6 +363,8 @@ export default function NuevaSolicitud() {
           fotos={fotos}
           avisoZona={avisoZona}
           zonaPerfil={zonaPerfil}
+          destino={destino}
+          mostrarMapa
         />
 
         {error && <InlineAlert tono="error">{error}</InlineAlert>}
@@ -502,6 +553,7 @@ export default function NuevaSolicitud() {
             fotos={fotos}
             avisoZona={avisoZona}
             zonaPerfil={zonaPerfil}
+            destino={destino}
           />
         </div>
       </div>

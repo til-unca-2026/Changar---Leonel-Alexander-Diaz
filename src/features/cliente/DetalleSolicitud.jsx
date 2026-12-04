@@ -147,9 +147,35 @@ export default function DetalleSolicitud() {
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
         titulo="Detalle de la solicitud"
-        descripcion={oficioConEspecialidad}
+        descripcion={
+          esPersonal && solicitud.trabajadorDestino
+            ? `${oficioConEspecialidad} · Directa a ${solicitud.trabajadorDestino.nombre} ${solicitud.trabajadorDestino.apellido}`.trim()
+            : oficioConEspecialidad
+        }
         volver="/cliente/solicitudes"
       />
+
+      {esPersonal && solicitud.trabajadorDestino && (
+        <Card className="border-primary/25 bg-primary-soft">
+          <p className="text-xs font-bold uppercase tracking-wide text-primary-dark">
+            Solicitud directa
+          </p>
+          <div className="mt-2 flex items-center gap-3">
+            <Avatar usuario={solicitud.trabajadorDestino} tamano="md" />
+            <div className="min-w-0">
+              <Link
+                to={`/perfiles/${solicitud.trabajadorDestinoId}`}
+                className="truncate font-bold text-ink hover:underline"
+              >
+                {solicitud.trabajadorDestino.nombre} {solicitud.trabajadorDestino.apellido}
+              </Link>
+              <p className="text-xs text-muted">
+                Esta solicitud fue enviada solo a esta persona.
+              </p>
+            </div>
+          </div>
+        </Card>
+      )}
 
       <Card>
         <div className="flex items-start justify-between gap-3">

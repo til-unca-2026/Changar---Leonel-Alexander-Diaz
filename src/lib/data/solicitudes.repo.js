@@ -12,6 +12,7 @@ const SELECT =
   '*, oficios(nombre), subarea:oficio_subareas!solicitudes_subarea_id_fkey(nombre), ' +
   'solicitud_fotos(storage_path), ' +
   'cliente:perfiles!solicitudes_cliente_id_fkey(id, nombre, apellido, avatar_path, activo, baneado_hasta), ' +
+  'trabajadorDestino:perfiles!solicitudes_trabajador_destino_id_fkey(id, nombre, apellido, avatar_path, activo, baneado_hasta), ' +
   'propuestas(estado, trabajador:perfiles!propuestas_trabajador_id_fkey(activo, baneado_hasta))'
 
 function mapearCliente(p) {
@@ -35,6 +36,7 @@ function mapear(s) {
     clienteId: s.cliente_id,
     cliente: mapearCliente(s.cliente),
     trabajadorDestinoId: s.trabajador_destino_id,
+    trabajadorDestino: mapearCliente(s.trabajadorDestino),
     oficioId: s.oficio_id,
     oficioNombre: s.oficios?.nombre ?? '',
     subareaId: s.subarea_id ?? null,
