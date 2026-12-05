@@ -394,7 +394,7 @@ export default function Oficios() {
                 <div className="grid gap-3 xl:grid-cols-2">
                   {oficiosPendientes.map((o) => (
                     <Card key={o.id} className="space-y-3">
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="flex flex-col gap-3">
                         <div className="min-w-0">
                           <p className="break-words font-bold text-ink">{o.nombre}</p>
                           <Badge estado="pendiente" className="mt-1">
@@ -444,7 +444,7 @@ export default function Oficios() {
                     const oficio = oficios.find((o) => o.id === s.oficioId)
                     return (
                       <Card key={s.id} className="space-y-3">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="flex flex-col gap-3">
                           <div className="min-w-0">
                             <p className="break-words font-bold text-ink">{s.nombre}</p>
                             <p className="mt-0.5 text-xs font-semibold text-muted">
