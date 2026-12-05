@@ -139,18 +139,47 @@ export default function DetalleSolicitud() {
     Boolean(propuestaPendiente) &&
     solicitud.presupuestoMax != null &&
     Number(propuestaPendiente.presupuesto) > Number(solicitud.presupuestoMax)
+  const oficioConEspecialidad = [solicitud.oficioNombre, solicitud.subareaNombre]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
         titulo="Detalle de la solicitud"
-        descripcion={solicitud.oficioNombre}
+        descripcion={
+          esPersonal && solicitud.trabajadorDestino
+            ? `${oficioConEspecialidad} · Directa a ${solicitud.trabajadorDestino.nombre} ${solicitud.trabajadorDestino.apellido}`.trim()
+            : oficioConEspecialidad
+        }
         volver="/cliente/solicitudes"
       />
 
+      {esPersonal && solicitud.trabajadorDestino && (
+        <Card className="border-primary/25 bg-primary-soft">
+          <p className="text-xs font-bold uppercase tracking-wide text-primary-dark">
+            Solicitud directa
+          </p>
+          <div className="mt-2 flex items-center gap-3">
+            <Avatar usuario={solicitud.trabajadorDestino} tamano="md" />
+            <div className="min-w-0">
+              <Link
+                to={`/perfiles/${solicitud.trabajadorDestinoId}`}
+                className="truncate font-bold text-ink hover:underline"
+              >
+                {solicitud.trabajadorDestino.nombre} {solicitud.trabajadorDestino.apellido}
+              </Link>
+              <p className="text-xs text-muted">
+                Esta solicitud fue enviada solo a esta persona.
+              </p>
+            </div>
+          </div>
+        </Card>
+      )}
+
       <Card>
         <div className="flex items-start justify-between gap-3">
-          <p className="text-sm font-semibold text-accent-dark">{solicitud.oficioNombre}</p>
+          <p className="text-sm font-semibold text-accent-dark">{oficioConEspecialidad}</p>
           <Badge estado={solicitud.estado} />
         </div>
         <h2 className="mt-1 text-xl font-extrabold">{solicitud.titulo}</h2>

@@ -5,8 +5,10 @@ import { useToast } from '@/components/ui/Toast.jsx'
 import * as perfilRepo from '@/lib/data/perfilTrabajador.repo.js'
 import * as oficiosRepo from '@/lib/data/oficios.repo.js'
 import * as subareasRepo from '@/lib/data/subareas.repo.js'
+import * as redesRepo from '@/lib/data/redes.repo.js'
 import { subirAvatar } from '@/lib/data/almacenamiento.js'
 import { calcularCompletitud } from '@/lib/perfil.js'
+import { validarRedes } from '@/lib/redes.js'
 import { mensajeError } from '@/lib/errores.js'
 import MapaUbicacion from '@/components/mapa/MapaUbicacion.jsx'
 import Button from '@/components/ui/Button.jsx'
@@ -15,7 +17,9 @@ import Input from '@/components/ui/Input.jsx'
 import PageHeader from '@/components/ui/PageHeader.jsx'
 import { SkeletonCard } from '@/components/ui/Skeleton.jsx'
 import Textarea from '@/components/ui/Textarea.jsx'
+import EspecialidadesOficio from '@/features/oficios/EspecialidadesOficio.jsx'
 import OficioPicker from '@/features/oficios/OficioPicker.jsx'
+import EditorRedes from '@/features/perfiles/EditorRedes.jsx'
 import AvatarUploader from './AvatarUploader.jsx'
 
 function Completitud({ perfil }) {
@@ -78,6 +82,8 @@ export default function PerfilTrabajador({ modo = 'edicion', onGuardado }) {
   const [catalogoOficios, setCatalogoOficios] = useState([])
   const [subareas, setSubareas] = useState([])
   const [opcionesSubareas, setOpcionesSubareas] = useState({})
+  const [redes, setRedes] = useState({})
+  const [erroresRedes, setErroresRedes] = useState({})
 
   useEffect(() => {
     let activo = true
@@ -85,8 +91,9 @@ export default function PerfilTrabajador({ modo = 'edicion', onGuardado }) {
       perfilRepo.obtener(usuario.id),
       oficiosRepo.listarVisibles(),
       subareasRepo.listarDelTrabajador(usuario.id),
+      redesRepo.obtener(usuario.id),
     ])
-      .then(([perfil, catalogo, misSubareas]) => {
+      .then(([perfil, catalogo, misSubareas, redesGuardadas]) => {
         if (!activo) return
         setDescripcion(perfil.descripcion ?? '')
         setExperiencia(perfil.experiencia ?? '')
@@ -98,13 +105,15 @@ export default function PerfilTrabajador({ modo = 'edicion', onGuardado }) {
         setCatalogoOficios(catalogo)
         setSubareas(
           (misSubareas ?? [])
-            .filter((s) => s.estado === 'activo')
+            .filter((s) => s.estado === 'activo' || s.estado === 'pendiente')
             .map((s) => ({
               id: s.id,
               nombre: s.nombre,
               oficioId: s.oficioId,
+              estado: s.estado,
             })),
         )
+        setRedes(redesGuardadas ?? {})
         setCargando(false)
       })
       .catch(() => activo && setCargando(false))
@@ -151,6 +160,7 @@ export default function PerfilTrabajador({ modo = 'edicion', onGuardado }) {
             id,
             nombre: opcion?.nombre ?? oficioCreado?.nombre ?? 'Especialidad',
             oficioId,
+            estado: opcion?.estado ?? oficioCreado?.estado ?? 'activo',
           }
         }),
       ]
@@ -172,8 +182,17 @@ export default function PerfilTrabajador({ modo = 'edicion', onGuardado }) {
       setError('El nombre y el apellido no pueden quedar vacíos.')
       return
     }
+
+    const { redes: redesNormalizadas, errores: erroresEncontrados } = validarRedes(redes)
+    if (Object.keys(erroresEncontrados).length > 0) {
+      setErroresRedes(erroresEncontrados)
+      setError('Revisá los enlaces de redes sociales.')
+      return
+    }
+
     try {
       setGuardando(true)
+      setErroresRedes({})
       const datos = { nombre, apellido, telefono }
       if (avatarFile) {
         datos.avatar = await subirAvatar(usuario.id, avatarFile)
@@ -189,6 +208,8 @@ export default function PerfilTrabajador({ modo = 'edicion', onGuardado }) {
         oficios,
         subareas,
       })
+      await redesRepo.guardar(usuario.id, redesNormalizadas)
+      setRedes(redesNormalizadas)
       mostrar('Perfil actualizado.', 'exito')
       onGuardado?.()
     } catch (err) {
@@ -294,10 +315,24 @@ export default function PerfilTrabajador({ modo = 'edicion', onGuardado }) {
             </div>
           </Card>
 
+          <EditorRedes
+            value={redes}
+            onChange={(nuevasRedes) => {
+              setRedes(nuevasRedes)
+              setErroresRedes({})
+            }}
+            errores={erroresRedes}
+          />
+
           <Card className="space-y-4">
             <div>
               <h2 className="mb-3 font-bold">Oficios</h2>
-              <OficioPicker value={oficios} onChange={cambiarOficios} multiple />
+              <OficioPicker
+                value={oficios}
+                onChange={cambiarOficios}
+                multiple
+                opciones={catalogoOficios}
+              />
             </div>
 
             {oficios.length > 0 && (
@@ -305,33 +340,28 @@ export default function PerfilTrabajador({ modo = 'edicion', onGuardado }) {
                 <div>
                   <h2 className="font-bold">Especialidades (opcional)</h2>
                   <p className="mt-1 text-xs text-muted">
-                    Contá qué subáreas de cada oficio hacés. Podés proponer una nueva: quedará
-                    pendiente de aprobación.
+                    Elegí qué hacés dentro de cada oficio. Mejora tu posición en las búsquedas y
+                    le da más contexto al cliente. Podés proponer una nueva: quedará pendiente de
+                    aprobación.
                   </p>
                 </div>
 
                 {oficios.map((oficioId) => {
                   const nombreOficio =
                     catalogoOficios.find((o) => o.id === oficioId)?.nombre ?? 'Oficio'
-                  const ids = subareas
-                    .filter((s) => s.oficioId === oficioId)
-                    .map((s) => s.id)
+                  const seleccionadas = subareas.filter((s) => s.oficioId === oficioId)
                   return (
-                    <div key={oficioId} className="rounded-xl bg-canvas p-3">
-                      <p className="mb-2 text-sm font-bold text-ink">{nombreOficio}</p>
-                      <OficioPicker
-                        multiple
-                        value={ids}
-                        onChange={(nuevosIds, oficioCreado) =>
-                          cambiarSubareas(oficioId, nuevosIds, oficioCreado)
-                        }
-                        opciones={opcionesSubareas[oficioId] ?? []}
-                        crear={(nombre) => crearSubarea(oficioId, nombre)}
-                        seleccionarAlCrear={false}
-                        placeholder="Buscar o proponer una especialidad…"
-                        ayuda="Las que propongas quedan pendientes: podés usarlas cuando el admin las apruebe."
-                      />
-                    </div>
+                    <EspecialidadesOficio
+                      key={oficioId}
+                      oficioId={oficioId}
+                      nombreOficio={nombreOficio}
+                      seleccionadas={seleccionadas}
+                      opciones={opcionesSubareas[oficioId] ?? []}
+                      onCambiar={(nuevosIds, oficioCreado) =>
+                        cambiarSubareas(oficioId, nuevosIds, oficioCreado)
+                      }
+                      onCrear={(nombre) => crearSubarea(oficioId, nombre)}
+                    />
                   )
                 })}
               </div>

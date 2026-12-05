@@ -56,7 +56,9 @@ export default function Oficios() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const pendientes = oficios.filter((o) => o.estado === 'pendiente')
+  const oficiosPendientes = oficios.filter((o) => o.estado === 'pendiente')
+  const especialidadesPendientes = subareas.filter((s) => s.estado === 'pendiente')
+  const totalPendientes = oficiosPendientes.length + especialidadesPendientes.length
 
   function toggleAbierto(id) {
     setAbierto((actual) => (actual === id ? null : id))
@@ -374,54 +376,119 @@ export default function Oficios() {
       <section>
         <SectionHeader
           titulo="Pendientes de aprobación"
-          descripcion={`${pendientes.length} oficio${pendientes.length === 1 ? '' : 's'} esperando revisión.`}
+          descripcion={`${totalPendientes} elemento${totalPendientes === 1 ? '' : 's'} esperando revisión.`}
           className="mb-3"
         />
 
-        {pendientes.length === 0 ? (
+        {totalPendientes === 0 ? (
           <Card className="border-dashed bg-canvas/60 text-center">
-            <p className="text-sm text-muted">No hay oficios pendientes de aprobación.</p>
+            <p className="text-sm text-muted">
+              No hay oficios ni especialidades pendientes de aprobación.
+            </p>
           </Card>
         ) : (
-          <div className="grid gap-3 xl:grid-cols-2">
-            {pendientes.map((o) => (
-              <Card key={o.id} className="space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-bold text-ink">{o.nombre}</p>
-                    <Badge estado="pendiente" className="mt-1">
-                      Pendiente
-                    </Badge>
-                  </div>
-                  <div className="flex shrink-0 gap-2">
-                    <Button
-                      variante="outline"
-                      className="px-3 py-2 text-sm"
-                      onClick={() => iniciarEdicion(o)}
-                      disabled={guardandoEdit}
-                    >
-                      Renombrar
-                    </Button>
-                    <Button
-                      className="px-3 py-2 text-sm"
-                      onClick={() => resolver(o.id, true)}
-                      disabled={accionando === o.id}
-                    >
-                      Aprobar
-                    </Button>
-                    <Button
-                      variante="outline"
-                      className="px-3 py-2 text-sm"
-                      onClick={() => resolver(o.id, false)}
-                      disabled={accionando === o.id}
-                    >
-                      Rechazar
-                    </Button>
-                  </div>
+          <div className="space-y-5">
+            {oficiosPendientes.length > 0 && (
+              <div className="space-y-3">
+                <p className="text-xs font-bold uppercase tracking-wide text-muted">Oficios</p>
+                <div className="grid gap-3 xl:grid-cols-2">
+                  {oficiosPendientes.map((o) => (
+                    <Card key={o.id} className="space-y-3">
+                      <div className="flex flex-col gap-3">
+                        <div className="min-w-0">
+                          <p className="break-words font-bold text-ink">{o.nombre}</p>
+                          <Badge estado="pendiente" className="mt-1">
+                            Pendiente
+                          </Badge>
+                        </div>
+                        <div className="flex flex-wrap gap-2 sm:shrink-0">
+                          <Button
+                            variante="outline"
+                            className="px-3 py-2 text-sm"
+                            onClick={() => iniciarEdicion(o)}
+                            disabled={guardandoEdit}
+                          >
+                            Renombrar
+                          </Button>
+                          <Button
+                            className="px-3 py-2 text-sm"
+                            onClick={() => resolver(o.id, true)}
+                            disabled={accionando === o.id}
+                          >
+                            Aprobar
+                          </Button>
+                          <Button
+                            variante="outline"
+                            className="px-3 py-2 text-sm"
+                            onClick={() => resolver(o.id, false)}
+                            disabled={accionando === o.id}
+                          >
+                            Rechazar
+                          </Button>
+                        </div>
+                      </div>
+                      {editorDeNombre(o)}
+                    </Card>
+                  ))}
                 </div>
-                {editorDeNombre(o)}
-              </Card>
-            ))}
+              </div>
+            )}
+
+            {especialidadesPendientes.length > 0 && (
+              <div className="space-y-3">
+                <p className="text-xs font-bold uppercase tracking-wide text-muted">
+                  Especialidades
+                </p>
+                <div className="grid gap-3 xl:grid-cols-2">
+                  {especialidadesPendientes.map((s) => {
+                    const oficio = oficios.find((o) => o.id === s.oficioId)
+                    return (
+                      <Card key={s.id} className="space-y-3">
+                        <div className="flex flex-col gap-3">
+                          <div className="min-w-0">
+                            <p className="break-words font-bold text-ink">{s.nombre}</p>
+                            <p className="mt-0.5 text-xs font-semibold text-muted">
+                              Oficio: {oficio?.nombre ?? s.oficioNombre ?? 'Sin oficio'}
+                            </p>
+                            <Badge estado="pendiente" className="mt-1">
+                              Pendiente
+                            </Badge>
+                          </div>
+                          <div className="flex flex-wrap gap-2 sm:shrink-0">
+                            <Button
+                              variante="outline"
+                              className="px-3 py-2 text-sm"
+                              onClick={() => {
+                                setEditandoSub(s.id)
+                                setEditSubNombre(s.nombre)
+                              }}
+                            >
+                              Renombrar
+                            </Button>
+                            <Button
+                              className="px-3 py-2 text-sm"
+                              onClick={() => resolverSub(s.id, true)}
+                              disabled={accionandoSub === s.id}
+                            >
+                              Aprobar
+                            </Button>
+                            <Button
+                              variante="outline"
+                              className="px-3 py-2 text-sm"
+                              onClick={() => resolverSub(s.id, false)}
+                              disabled={accionandoSub === s.id}
+                            >
+                              Rechazar
+                            </Button>
+                          </div>
+                        </div>
+                        {editorDeNombreSub(s)}
+                      </Card>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </section>

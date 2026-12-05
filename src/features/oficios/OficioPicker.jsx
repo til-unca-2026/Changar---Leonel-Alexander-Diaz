@@ -92,7 +92,7 @@ export default function OficioPicker({
     else onChange('', null)
   }
 
-  async function crear() {
+  async function crearNuevo() {
     if (!q || !permitirCrear) return
     try {
       setCreando(true)
@@ -215,7 +215,7 @@ export default function OficioPicker({
             {permitirCrear && !exacto && (
               <button
                 type="button"
-                onClick={crear}
+                onClick={crearNuevo}
                 disabled={creando}
                 className="w-full border-t border-line px-4 py-3 text-left text-sm font-bold text-primary hover:bg-primary-soft disabled:opacity-60"
               >

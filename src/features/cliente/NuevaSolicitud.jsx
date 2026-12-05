@@ -5,6 +5,7 @@ import { useToast } from '@/components/ui/Toast.jsx'
 import * as solicitudesRepo from '@/lib/data/solicitudes.repo.js'
 import * as perfilClienteRepo from '@/lib/data/perfilCliente.repo.js'
 import * as perfilesRepo from '@/lib/data/perfiles.repo.js'
+import * as subareasRepo from '@/lib/data/subareas.repo.js'
 import { mensajeError } from '@/lib/errores.js'
 import { formatearPesos } from '@/lib/format.js'
 import { mismaZona } from '@/lib/geo.js'
@@ -17,10 +18,12 @@ import FileDrop from '@/components/ui/FileDrop.jsx'
 import InlineAlert from '@/components/ui/InlineAlert.jsx'
 import Input from '@/components/ui/Input.jsx'
 import PageHeader from '@/components/ui/PageHeader.jsx'
+import Select from '@/components/ui/Select.jsx'
 import Textarea from '@/components/ui/Textarea.jsx'
 
 const VACIO = {
   oficioId: '',
+  subareaId: '',
   titulo: '',
   descripcion: '',
   ubicacion: '',
@@ -29,31 +32,90 @@ const VACIO = {
   presupuestoMax: '',
 }
 
-function TarjetaPreview({ nombreOficio, form, fotos, avisoZona, zonaPerfil }) {
+function TarjetaPreview({
+  nombreOficio,
+  nombreEspecialidad,
+  form,
+  fotos,
+  avisoZona,
+  zonaPerfil,
+  destino,
+  mostrarMapa = false,
+}) {
+  const nombreDestino = [destino?.nombre, destino?.apellido].filter(Boolean).join(' ')
+  const tieneUbicacion = form.latitud != null && form.longitud != null
+
   return (
     <Card>
-      <p className="text-sm font-semibold text-accent-dark">
-        {nombreOficio || 'Oficio sin elegir'}
-      </p>
-      <h2 className="mt-1 text-xl font-extrabold">
+      {destino && (
+        <div className="mb-4 flex items-center gap-3 rounded-xl border border-primary/20 bg-primary-soft p-3">
+          <Avatar usuario={destino} tamano="md" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-primary-dark">
+              Solicitud directa para
+            </p>
+            <p className="truncate font-bold text-ink">{nombreDestino || 'Profesional'}</p>
+            <p className="text-xs text-muted">Solo esta persona va a recibir la solicitud.</p>
+          </div>
+        </div>
+      )}
+
+      <div className="rounded-2xl border border-accent/20 bg-accent-soft/70 p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-muted">
+              Oficio requerido
+            </p>
+            <p className="mt-1 text-lg font-extrabold text-accent-dark">
+              {nombreOficio || 'Oficio sin elegir'}
+            </p>
+          </div>
+          <span className="rounded-full bg-surface px-3 py-1 text-xs font-bold text-accent-dark shadow-sm">
+            {nombreEspecialidad || 'Sin especialidad'}
+          </span>
+        </div>
+        <p className="mt-3 text-xs text-muted">
+          {destino
+            ? `Solo ${nombreDestino || 'este profesional'} verá esta solicitud.`
+            : 'Se publicará para profesionales de la zona.'}
+        </p>
+      </div>
+
+      <h2 className="mt-4 text-xl font-extrabold">
         {form.titulo || 'Título de la solicitud'}
       </h2>
       <p className="mt-3 whitespace-pre-line text-ink">
         {form.descripcion || 'La descripción va a aparecer acá.'}
       </p>
 
-      <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
-        <div className="flex justify-between gap-4">
-          <dt className="text-muted">Ubicación</dt>
-          <dd className="font-semibold text-ink">{form.ubicacion || 'Sin definir'}</dd>
+      <dl className="mt-4 grid gap-3 rounded-xl border border-line bg-canvas/60 p-3 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="text-[11px] font-bold uppercase tracking-wide text-muted">Zona / área</dt>
+          <dd className="mt-1 font-semibold text-ink">{form.ubicacion || 'Sin definir'}</dd>
         </div>
-        <div className="flex justify-between gap-4">
-          <dt className="text-muted">Presupuesto máximo</dt>
-          <dd className="font-semibold text-ink">
+        <div>
+          <dt className="text-[11px] font-bold uppercase tracking-wide text-muted">
+            Presupuesto máximo
+          </dt>
+          <dd className="mt-1 font-semibold text-ink">
             {formatearPesos(form.presupuestoMax || null)}
           </dd>
         </div>
       </dl>
+
+      {mostrarMapa && tieneUbicacion && (
+        <div className="mt-4">
+          <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted">
+            Área elegida
+          </p>
+          <MapaUbicacion
+            label="Zona de la solicitud"
+            valor={{ texto: form.ubicacion, lat: form.latitud, lng: form.longitud }}
+            soloLectura
+            altura="h-44"
+          />
+        </div>
+      )}
 
       {avisoZona && (
         <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-warning">
@@ -90,10 +152,13 @@ export default function NuevaSolicitud() {
   const [params] = useSearchParams()
   const trabajadorParam = params.get('trabajador')
   const oficioParam = params.get('oficio')
+  const subareaParam = params.get('subarea')
 
   const [paso, setPaso] = useState('form')
   const [form, setForm] = useState(VACIO)
   const [nombreOficio, setNombreOficio] = useState('')
+  const [opcionesSubareas, setOpcionesSubareas] = useState([])
+  const [cargandoSubareas, setCargandoSubareas] = useState(false)
   const [zonaPerfil, setZonaPerfil] = useState(null)
   const [fotos, setFotos] = useState([])
   const [error, setError] = useState('')
@@ -103,6 +168,8 @@ export default function NuevaSolicitud() {
   const [cargandoDestino, setCargandoDestino] = useState(Boolean(trabajadorParam))
 
   const esPersonal = Boolean(trabajadorParam)
+  const nombreEspecialidad =
+    opcionesSubareas.find((s) => s.id === form.subareaId)?.nombre ?? ''
   const avisoZona = Boolean(
     zonaPerfil?.texto &&
       form.ubicacion &&
@@ -175,12 +242,44 @@ export default function NuevaSolicitud() {
     }
   }, [trabajadorParam, oficioParam])
 
+  // Carga las especialidades del oficio elegido. Si la URL trae una, se
+  // selecciona solo cuando pertenece a ese oficio.
+  useEffect(() => {
+    if (!form.oficioId) {
+      setOpcionesSubareas([])
+      setCargandoSubareas(false)
+      return undefined
+    }
+
+    let activo = true
+    setCargandoSubareas(true)
+    subareasRepo
+      .listarVisibles(form.oficioId)
+      .then((lista) => {
+        if (!activo) return
+        setOpcionesSubareas(lista)
+        setForm((f) => {
+          if (f.subareaId && lista.some((s) => s.id === f.subareaId)) return f
+          if (!f.subareaId && subareaParam && lista.some((s) => s.id === subareaParam)) {
+            return { ...f, subareaId: subareaParam }
+          }
+          return f.subareaId ? { ...f, subareaId: '' } : f
+        })
+      })
+      .catch(() => activo && setOpcionesSubareas([]))
+      .finally(() => activo && setCargandoSubareas(false))
+
+    return () => {
+      activo = false
+    }
+  }, [form.oficioId, subareaParam])
+
   function campo(nombre) {
     return (e) => setForm((f) => ({ ...f, [nombre]: e.target.value }))
   }
 
   function cambiarOficio(id, oficio) {
-    setForm((f) => ({ ...f, oficioId: id }))
+    setForm((f) => ({ ...f, oficioId: id, subareaId: '' }))
     setNombreOficio(oficio?.nombre ?? '')
   }
 
@@ -211,6 +310,7 @@ export default function NuevaSolicitud() {
       await solicitudesRepo.crear({
         clienteId: usuario.id,
         oficioId: form.oficioId,
+        subareaId: form.subareaId || null,
         oficioNombre: nombreOficio,
         titulo: form.titulo,
         descripcion: form.descripcion,
@@ -258,17 +358,26 @@ export default function NuevaSolicitud() {
 
         <TarjetaPreview
           nombreOficio={nombreOficio}
+          nombreEspecialidad={nombreEspecialidad}
           form={form}
           fotos={fotos}
           avisoZona={avisoZona}
           zonaPerfil={zonaPerfil}
+          destino={destino}
+          mostrarMapa
         />
 
         {error && <InlineAlert tono="error">{error}</InlineAlert>}
 
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button className="w-full sm:flex-1" onClick={confirmar} disabled={enviando}>
-            {enviando ? 'Publicando…' : 'Confirmar publicación'}
+            {enviando
+              ? destino
+                ? 'Enviando…'
+                : 'Publicando…'
+              : destino
+                ? 'Confirmar envío'
+                : 'Confirmar publicación'}
           </Button>
           <Button
             variante="outline"
@@ -308,7 +417,7 @@ export default function NuevaSolicitud() {
         </Card>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
         <form onSubmit={irAPreview} className="space-y-4">
           <div>
             <OficioPicker
@@ -337,6 +446,30 @@ export default function NuevaSolicitud() {
               </p>
             )}
           </div>
+
+          {form.oficioId && (cargandoSubareas || opcionesSubareas.length > 0) && (
+            <Select
+              label="Especialidad (opcional)"
+              name="subareaId"
+              value={form.subareaId}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, subareaId: e.target.value }))
+              }
+              disabled={cargandoSubareas}
+              title={nombreEspecialidad || 'No especificar'}
+              resumen={form.subareaId ? nombreEspecialidad : ''}
+              ayuda="Ayuda a que la solicitud llegue a profesionales con esa especialidad. Podés dejarla vacía."
+            >
+              <option value="">
+                {cargandoSubareas ? 'Cargando especialidades…' : 'No especificar'}
+              </option>
+              {opcionesSubareas.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.nombre}
+                </option>
+              ))}
+            </Select>
+          )}
 
           <Input
             label="Título"
@@ -417,10 +550,12 @@ export default function NuevaSolicitud() {
           </p>
           <TarjetaPreview
             nombreOficio={nombreOficio}
+            nombreEspecialidad={nombreEspecialidad}
             form={form}
             fotos={fotos}
             avisoZona={avisoZona}
             zonaPerfil={zonaPerfil}
+            destino={destino}
           />
         </div>
       </div>

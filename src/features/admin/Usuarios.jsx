@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext.jsx'
 import { useToast } from '@/components/ui/Toast.jsx'
 import * as adminRepo from '@/lib/data/admin.repo.js'
@@ -431,9 +432,12 @@ export default function Usuarios() {
                   <div className="flex min-w-0 items-center gap-3">
                     <Avatar usuario={u} tamano="md" />
                     <div className="min-w-0">
-                      <p className="truncate font-bold text-ink">
+                      <Link
+                        to={`/admin/usuarios/${u.id}`}
+                        className="block truncate font-bold text-ink hover:underline"
+                      >
                         {u.nombre} {u.apellido} {esYo && <span className="text-muted">(vos)</span>}
-                      </p>
+                      </Link>
                       <p className="truncate text-xs text-muted">{u.email}</p>
                       <div className="mt-1 flex flex-wrap items-center gap-2">
                         <Badge estado="neutral">{ROL[u.rol]}</Badge>
@@ -450,6 +454,12 @@ export default function Usuarios() {
                           <Badge estado="cancelado">{u.reportesPendientes} reporte(s)</Badge>
                         )}
                       </div>
+                      <Link
+                        to={`/admin/usuarios/${u.id}`}
+                        className="mt-2 inline-block text-xs font-bold text-link hover:underline"
+                      >
+                        Ver ficha completa →
+                      </Link>
                     </div>
                   </div>
 

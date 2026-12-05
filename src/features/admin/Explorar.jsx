@@ -99,7 +99,7 @@ export default function Explorar() {
                   <Avatar usuario={u} tamano="md" />
                   <div className="min-w-0 flex-1">
                     <Link
-                      to={`/perfiles/${u.id}`}
+                      to={`/admin/usuarios/${u.id}`}
                       className="block truncate font-bold text-ink hover:underline"
                     >
                       {u.nombre} {u.apellido}
@@ -122,12 +122,20 @@ export default function Explorar() {
                   </div>
                 </div>
 
-                <Link
-                  to={`/perfiles/${u.id}`}
-                  className="mt-3 block text-sm font-bold text-link"
-                >
-                  Ver perfil público →
-                </Link>
+                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+                  <Link
+                    to={`/admin/usuarios/${u.id}`}
+                    className="text-sm font-bold text-link hover:underline"
+                  >
+                    Ver ficha completa →
+                  </Link>
+                  <Link
+                    to={`/perfiles/${u.id}`}
+                    className="text-sm font-bold text-link hover:underline"
+                  >
+                    Perfil público →
+                  </Link>
+                </div>
               </Card>
             ))}
           </div>

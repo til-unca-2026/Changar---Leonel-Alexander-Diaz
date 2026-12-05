@@ -16,6 +16,10 @@ export default function TarjetaSolicitud({ solicitud, oficioNombre }) {
   const cantidad = solicitud.propuestasCount ?? 0
   const textoPropuestas =
     cantidad === 0 ? 'Sin propuestas' : `${cantidad} ${cantidad === 1 ? 'propuesta' : 'propuestas'}`
+  const esPersonal = Boolean(solicitud.trabajadorDestinoId)
+  const nombreDestino = [solicitud.trabajadorDestino?.nombre, solicitud.trabajadorDestino?.apellido]
+    .filter(Boolean)
+    .join(' ')
 
   return (
     <Link to={`/cliente/solicitudes/${solicitud.id}`} className="block">
@@ -34,7 +38,23 @@ export default function TarjetaSolicitud({ solicitud, oficioNombre }) {
             <Badge estado={solicitud.estado} />
           </div>
 
-          <p className="mt-1 text-sm font-semibold text-accent-dark">{oficioNombre}</p>
+          <p className="mt-1 text-sm font-semibold text-accent-dark">
+            {oficioNombre}
+            {solicitud.subareaNombre && (
+              <span className="font-normal text-muted"> · {solicitud.subareaNombre}</span>
+            )}
+          </p>
+
+          {esPersonal && (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center rounded-full bg-primary-soft px-2.5 py-1 text-[11px] font-bold text-primary-dark">
+                Solicitud directa
+              </span>
+              {nombreDestino && (
+                <span className="text-xs font-semibold text-muted">Para {nombreDestino}</span>
+              )}
+            </div>
+          )}
 
           {solicitud.estado === 'abierta' &&
             solicitud.trabajadorDestinoId &&

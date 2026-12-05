@@ -27,6 +27,7 @@ import AdminDashboard from '@/features/admin/Dashboard.jsx'
 import AdminOficios from '@/features/admin/Oficios.jsx'
 import AdminActividad from '@/features/admin/Actividad.jsx'
 import AdminUsuarios from '@/features/admin/Usuarios.jsx'
+import AdminUsuarioDetalle from '@/features/admin/UsuarioDetalle.jsx'
 import AdminReportes from '@/features/admin/Reportes.jsx'
 import AdminExplorar from '@/features/admin/Explorar.jsx'
 
@@ -91,6 +92,7 @@ export default function App() {
           <Route path="/admin/oficios" element={<AdminOficios />} />
           <Route path="/admin/actividad" element={<AdminActividad />} />
           <Route path="/admin/usuarios" element={<AdminUsuarios />} />
+          <Route path="/admin/usuarios/:id" element={<AdminUsuarioDetalle />} />
           <Route path="/admin/reportes" element={<AdminReportes />} />
           <Route path="/admin/explorar" element={<AdminExplorar />} />
         </Route>

@@ -26,6 +26,41 @@ export async function listarUsuarios() {
   }))
 }
 
+export async function obtenerUsuario(perfilId) {
+  const { data, error } = await supabase.rpc('admin_obtener_usuario', {
+    p_perfil_id: perfilId,
+  })
+  if (error) throw error
+
+  return {
+    id: data.id,
+    nombre: data.nombre,
+    apellido: data.apellido,
+    email: data.email ?? '',
+    emailPerfil: data.email_perfil ?? '',
+    rol: data.rol,
+    activo: data.activo,
+    baneadoHasta: data.baneado_hasta,
+    esSuperadmin: Boolean(data.es_superadmin),
+    createdAt: data.created_at,
+    authCreatedAt: data.auth_created_at,
+    lastSignInAt: data.last_sign_in_at,
+    emailConfirmedAt: data.email_confirmed_at,
+    phone: data.phone ?? '',
+    provider: data.provider ?? '',
+    marcas: data.marcas ?? 0,
+    reportesPendientes: data.reportes_pendientes ?? 0,
+    solicitudesCliente: data.solicitudes_cliente ?? 0,
+    solicitudesDirectasRecibidas: data.solicitudes_directas_recibidas ?? 0,
+    propuestasEnviadas: data.propuestas_enviadas ?? 0,
+    contratacionesCliente: data.contrataciones_cliente ?? 0,
+    contratacionesTrabajador: data.contrataciones_trabajador ?? 0,
+    portfolioFotos: data.portfolio_fotos ?? 0,
+    oficios: data.oficios ?? [],
+    especialidades: data.especialidades ?? [],
+  }
+}
+
 export async function listarReportes() {
   const { data, error } = await supabase.rpc('admin_listar_reportes')
   if (error) throw error
